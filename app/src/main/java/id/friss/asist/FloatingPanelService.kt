@@ -418,7 +418,9 @@ class FloatingPanelService : Service() {
     override fun onDestroy() {
         try { unregisterReceiver(opacityReceiver) } catch (_: Exception) {}
         try { unregisterReceiver(ocrReceiver) } catch (_: Exception) {}
-        hidePanel()
+        panel?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
+        panel = null
+        panelParams = null
         bubble?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         bubble = null
         super.onDestroy()
