@@ -14,6 +14,7 @@ import androidx.core.content.ContextCompat
  */
 class ScreenCaptureActivity : Activity() {
     private val requestCode = 912
+    companion object { const val EXTRA_SELECT_REGION = "select_region" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +36,7 @@ class ScreenCaptureActivity : Activity() {
             val service = Intent(this, ScreenCaptureService::class.java)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data)
+                .putExtra(ScreenCaptureService.EXTRA_SELECT_REGION, intent.getBooleanExtra(EXTRA_SELECT_REGION, false))
             ContextCompat.startForegroundService(this, service)
         }
         finish()
