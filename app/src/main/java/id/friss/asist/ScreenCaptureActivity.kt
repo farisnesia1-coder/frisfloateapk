@@ -35,18 +35,34 @@ class ScreenCaptureActivity : Activity() {
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
         if (requestCode != this.requestCode) return
+        val selectRegion = intent.getBooleanExtra(EXTRA_SELECT_REGION, false)
         if (resultCode == RESULT_OK && data != null) {
             val service = Intent(this, ScreenCaptureService::class.java)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data)
-                .putExtra(ScreenCaptureService.EXTRA_SELECT_REGION,
-                    intent.getBooleanExtra(EXTRA_SELECT_REGION, false))
+                .putExtra(ScreenCaptureService.EXTRA_SELECT_REGION, selectRegion)
             try {
                 ContextCompat.startForegroundService(this, service)
             } catch (_: Exception) {
                 Toast.makeText(this, "Tidak dapat memulai pemindaian layar.", Toast.LENGTH_LONG).show()
+                sendCaptureFeedback(selectRegion, "Pemindaian layar tidak dapat dimulai.")
             }
+        } else {
+            val message = "Izin tangkap layar dibatalkan. Pemindaian tidak dijalankan."
+            Toast.makeText(this, message, Toast.LENGTH_SHORT).show()
+            sendCaptureFeedback(selectRegion, message)
         }
         finish()
+
+    private fun sendCaptureFeedback(selectRegion: Boolean, message: String) {
+        val action = if (selectRegion) {
+            ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED
+        } else {
+            ScreenCaptureService.ACTION_OCR_RESULT
+        }
+        sendBroadcast(Intent(action).setPackage(packageName).apply {
+            if (!selectRegion) putExtra(ScreenCaptureService.EXTRA_OCR_TEXT, message)
+        })
+    }
     }
 }
