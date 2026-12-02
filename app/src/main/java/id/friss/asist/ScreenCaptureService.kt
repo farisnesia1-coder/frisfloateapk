@@ -140,10 +140,13 @@ class ScreenCaptureService : Service() {
                 return@postDelayed
             }
             if (selectRegion) {
+                val imageFile = File(cacheDir, "fris_screen_selection_${System.currentTimeMillis()}.png")
                 try {
-                    val imageFile = File(cacheDir, "fris_screen_selection.png")
-                    FileOutputStream(imageFile).use { output ->
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    val compressed = FileOutputStream(imageFile).use { output ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output).also { output.flush() }
+                    }
+                    if (!compressed || imageFile.length() == 0L) {
+                        throw IllegalStateException("Screenshot cache file is empty")
                     }
                     bitmap.recycle()
                     regionCaptureFinished = true
@@ -151,7 +154,8 @@ class ScreenCaptureService : Service() {
                         .putExtra(RegionSelectActivity.EXTRA_IMAGE_PATH, imageFile.absolutePath)
                         .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (_: Exception) {
-                    bitmap.recycle()
+                    if (!bitmap.isRecycled) bitmap.recycle()
+                    imageFile.delete()
                     publishResult("Tidak dapat menyiapkan pemilihan area layar.")
                     sendRegionCaptureFailed()
                 } finally {
