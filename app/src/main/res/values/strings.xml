@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">FRIS ASIST</string>
-    <string name="accessibility_description">Layanan aksesibilitas untuk aksi scan yang dimulai langsung oleh pengguna.</string>
+    <string name="accessibility_description">FRIS ASIST menggunakan aksesibilitas hanya untuk membaca teks layar ketika pengguna menekan tombol Baca layar. Konten tidak direkam atau dikirim ke server.</string>
 </resources>
