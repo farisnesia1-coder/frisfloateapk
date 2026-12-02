@@ -30,7 +30,6 @@ FRIS ASIST is an ad-free, native Kotlin floating-tools app for Android. The app 
 - Real-device verification of region selection/cropping and visual guidance.
 - A more robust Google AI Mode handoff and device/region fallback behavior.
 - Final motion polish and broad Android-device compatibility checks.
-- Launcher icon polish and broad Android-device compatibility checks.
 - Complete build, install, and runtime testing across Android versions.
 
 ## Build
