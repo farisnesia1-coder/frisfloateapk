@@ -35,9 +35,9 @@ FRIS ASIST is an ad-free, native Kotlin floating-tools app for Android. The app 
 ## Build
 Open this repository in Android Studio with JDK 17 and Android SDK 35 installed, then sync Gradle and run the app configuration. The GitHub Actions workflow runs Android lint, unit-test tasks, and the debug APK build on pushes and pull requests.
 
-This repository is still in development. Do not treat the current source as a release-ready APK until CI and real-device tests pass.
+This repository is still in development. Do not treat the current source as a release-ready APK until real-device tests pass.
 
 
 ### Build verification
 
-The Android CI workflow checks lint, unit-test tasks, and debug compilation. Screen capture, OCR, and floating overlay behavior still require on-device testing before release. Region selection is launched from the still-visible consent Activity after the one-shot capture is ready, avoiding a background Activity launch.
+The latest Android CI run passed lint, unit-test tasks, and debug APK compilation. Screen capture, OCR, and floating overlay behavior still require on-device testing before release. For area selection, the consent Activity closes after approval; the service captures the previous app's screen once, saves a temporary image, then opens the selector.
