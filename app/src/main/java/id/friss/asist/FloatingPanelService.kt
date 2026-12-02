@@ -309,7 +309,11 @@ class FloatingPanelService : Service() {
         }
         panel = card
         panelParams = params
+        card.alpha = 0f
+        card.scaleX = .96f
+        card.scaleY = .96f
         windowManager.addView(card, params)
+        card.animate().alpha(visibleAlpha()).scaleX(1f).scaleY(1f).setDuration(180).start()
         query.requestFocus()
     }
 
@@ -353,7 +357,9 @@ class FloatingPanelService : Service() {
 
     private fun hidePanel() {
         panel?.let { view ->
-            try { windowManager.removeView(view) } catch (_: Exception) {}
+            view.animate().alpha(0f).scaleX(.97f).scaleY(.97f).setDuration(120).withEndAction {
+                try { windowManager.removeView(view) } catch (_: Exception) {}
+            }.start()
         }
         panel = null
         panelParams = null
