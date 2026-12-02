@@ -5,6 +5,8 @@ import android.content.Context
 import android.content.Intent
 import android.media.projection.MediaProjectionManager
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.widget.TextView
 import androidx.core.content.ContextCompat
 import android.content.BroadcastReceiver
@@ -19,11 +21,19 @@ class ScreenCaptureActivity : Activity() {
     private val requestCode = 912
     private var receiverRegistered = false
     private lateinit var infoView: TextView
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private val captureTimeout = Runnable {
+        if (receiverRegistered) {
+            Toast.makeText(this, "Pemindaian terlalu lama. Coba ulangi.", Toast.LENGTH_LONG).show()
+            finish()
+        }
+    }
 
     private val regionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             when (intent?.action) {
                 ScreenCaptureService.ACTION_REGION_CAPTURE_READY -> {
+                    mainHandler.removeCallbacks(captureTimeout)
                     val path = intent.getStringExtra(ScreenCaptureService.EXTRA_CAPTURE_PATH)
                     if (!path.isNullOrBlank()) {
                         startActivity(Intent(this@ScreenCaptureActivity, RegionSelectActivity::class.java)
@@ -34,6 +44,7 @@ class ScreenCaptureActivity : Activity() {
                     finish()
                 }
                 ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED -> {
+                    mainHandler.removeCallbacks(captureTimeout)
                     Toast.makeText(this@ScreenCaptureActivity, "Gagal menyiapkan pemilihan area. Coba lagi.", Toast.LENGTH_LONG).show()
                     finish()
                 }
@@ -90,7 +101,7 @@ class ScreenCaptureActivity : Activity() {
                 finish()
                 return
             }
-            if (!selectRegion) finish()
+            if (!selectRegion) finish() else mainHandler.postDelayed(captureTimeout, 15_000L)
         } else {
             finish()
         }
@@ -101,6 +112,7 @@ class ScreenCaptureActivity : Activity() {
     }
 
     override fun onDestroy() {
+        mainHandler.removeCallbacks(captureTimeout)
         if (receiverRegistered) {
             try { unregisterReceiver(regionReceiver) } catch (_: Exception) {}
             receiverRegistered = false
