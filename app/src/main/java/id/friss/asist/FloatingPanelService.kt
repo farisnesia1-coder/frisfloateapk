@@ -304,7 +304,9 @@ class FloatingPanelService : Service() {
                 }
                 MotionEvent.ACTION_MOVE -> {
                     params.width = (widthAtStart + resizeStartX - event.rawX).toInt().coerceIn(dp(250), dp(420))
-                    try { windowManager.updateViewLayout(card, params) } catch (_: Exception) {}
+                    val maxHeight = maxOf(dp(360), resources.displayMetrics.heightPixels - dp(48))
+                    params.height = (heightAtStart + event.rawY - resizeStartY).toInt().coerceIn(dp(360), maxHeight)
+                    panelWindow?.let { try { windowManager.updateViewLayout(it, params) } catch (_: Exception) {} }
                     true
                 }
                 else -> true
