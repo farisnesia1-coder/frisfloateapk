@@ -53,14 +53,24 @@ class FloatingPanelService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        createChannel()
-        startForeground(41, notification())
-        opacity = getSharedPreferences("settings", MODE_PRIVATE).getInt("opacity", 100)
-        ContextCompat.registerReceiver(
-            this, opacityReceiver, IntentFilter(ACTION_OPACITY), ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
-        showBubble()
+        try {
+            createChannel()
+            if (Build.VERSION.SDK_INT >= 34) {
+                startForeground(41, notification(), android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(41, notification())
+            }
+            opacity = getSharedPreferences("settings", MODE_PRIVATE).getInt("opacity", 100).coerceIn(0, 100)
+            ContextCompat.registerReceiver(
+                this, opacityReceiver, IntentFilter(ACTION_OPACITY), ContextCompat.RECEIVER_NOT_EXPORTED
+            )
+            windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+            showBubble()
+        } catch (error: Throwable) {
+            android.util.Log.e("FRIS_ASIST", "Floating service startup failed", error)
+            try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Throwable) {}
+            stopSelf()
+        }
     }
 
     private fun showBubble() {
@@ -116,7 +126,13 @@ class FloatingPanelService : Service() {
             }
         }
         bubble = view
-        windowManager.addView(view, bubbleParams)
+        try {
+            windowManager.addView(view, bubbleParams)
+        } catch (error: Throwable) {
+            bubble = null
+            android.util.Log.e("FRIS_ASIST", "Unable to attach floating bubble", error)
+            throw error
+        }
     }
 
     private fun togglePanel() {
