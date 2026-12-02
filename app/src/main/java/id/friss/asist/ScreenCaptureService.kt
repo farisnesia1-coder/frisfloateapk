@@ -216,6 +216,7 @@ class ScreenCaptureService : Service() {
         const val EXTRA_OCR_TEXT = "ocr_text"
         const val ACTION_REGION_CAPTURE_READY = "id.friss.asist.REGION_CAPTURE_READY"
         const val ACTION_REGION_CAPTURE_FAILED = "id.friss.asist.REGION_CAPTURE_FAILED"
+        const val ACTION_REGION_CAPTURE_CANCELLED = "id.friss.asist.REGION_CAPTURE_CANCELLED"
         const val EXTRA_CAPTURE_PATH = "capture_path"
         const val EXTRA_SELECT_REGION = "projection_select_region"
         const val EXTRA_RESULT_CODE = "projection_result_code"
