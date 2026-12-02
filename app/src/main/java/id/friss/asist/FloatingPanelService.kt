@@ -224,6 +224,12 @@ class FloatingPanelService : Service() {
             hidePanel()
             startActivity(Intent(this, ScreenCaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }, LinearParams(-1, dp(44)).apply { topMargin = dp(7) })
+        card.addView(actionButton("Pilih area layar", false) {
+            hidePanel()
+            startActivity(Intent(this, ScreenCaptureActivity::class.java)
+                .putExtra(ScreenCaptureActivity.EXTRA_SELECT_REGION, true)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, LinearParams(-1, dp(44)).apply { topMargin = dp(7) })
 
         val resultBox = TextView(this).apply {
             text = "Hasil bacaan layar akan muncul di sini. Tekan tombol Baca layar saat lu ingin membaca halaman yang sedang terbuka."
