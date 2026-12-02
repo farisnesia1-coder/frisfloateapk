@@ -15,6 +15,8 @@ import android.graphics.drawable.GradientDrawable
 import android.net.Uri
 import android.os.Build
 import android.os.IBinder
+import android.provider.Settings
+import android.widget.Toast
 import android.view.Gravity
 import android.view.MotionEvent
 import android.view.View
@@ -36,6 +38,7 @@ class FloatingPanelService : Service() {
     private var bubble: TextView? = null
     private var panel: View? = null
     private var opacity = 100
+    private var screenResultView: TextView? = null
     private lateinit var bubbleParams: WindowManager.LayoutParams
 
     private val opacityReceiver = object : BroadcastReceiver() {
@@ -179,6 +182,24 @@ class FloatingPanelService : Service() {
             launchSearch(query.text?.toString().orEmpty())
         }
         card.addView(search, LinearParams(-1, dp(46)).apply { topMargin = dp(9) })
+        card.addView(actionButton("Baca layar tanpa screenshot", false) {
+            readScreenText()
+        }, LinearParams(-1, dp(44)).apply { topMargin = dp(8) })
+
+        val resultBox = TextView(this).apply {
+            text = "Hasil bacaan layar akan muncul di sini. Tekan tombol Baca layar saat lu ingin membaca halaman yang sedang terbuka."
+            textSize = 11f
+            setTextColor(0xFF536782.toInt())
+            setPadding(dp(11), dp(10), dp(11), dp(10))
+            background = rounded(0xFFF4F7FC.toInt(), 0xFFDCE7F7.toInt(), 13)
+        }
+        screenResultView = resultBox
+        val resultScroll = android.widget.ScrollView(this).apply {
+            isFillViewport = false
+            addView(resultBox)
+        }
+        card.addView(resultScroll, LinearParams(-1, dp(128)).apply { topMargin = dp(8) })
+
         query.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
                 launchSearch(query.text?.toString().orEmpty())
@@ -210,6 +231,25 @@ class FloatingPanelService : Service() {
         panel = card
         windowManager.addView(card, params)
         query.requestFocus()
+    }
+
+    private fun readScreenText() {
+        val result = ScreenAssistAccessibilityService.readCurrentScreen()
+        if (result == null) {
+            screenResultView?.text = "Aktifkan aksesibilitas FRIS ASIST terlebih dahulu. Setelah aktif, kembali ke aplikasi dan tekan Baca layar."
+            Toast.makeText(this, "Aksesibilitas FRIS ASIST belum aktif", Toast.LENGTH_SHORT).show()
+            try {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+                Toast.makeText(this, "Buka Pengaturan > Aksesibilitas secara manual.", Toast.LENGTH_LONG).show()
+            }
+            return
+        }
+        screenResultView?.text = if (result.isBlank()) {
+            "Tidak ada teks yang bisa dibaca di layar ini. Beberapa aplikasi memang tidak mengekspos teksnya."
+        } else {
+            result
+        }
     }
 
     private fun launchSearch(rawQuery: String) {
