@@ -187,7 +187,7 @@ class MainActivity : AppCompatActivity() {
         access.addView(secondaryButton("Aktifkan Baca Layar") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, matchWrap().apply { topMargin = dp(9) })
-        access.addView(text("Baca Layar memakai Accessibility Android. FRIS ASIST hanya membaca teks saat tombol Baca layar ditekan; isi layar tidak disimpan atau dikirim.", 11f, muted).apply {
+        access.addView(text("Baca Layar memakai Accessibility saat tombol ditekan. Jika teks tidak tersedia, Scan layar meminta izin Android terpisah; OCR diproses lokal dan gambar sementara dihapus setelah dipakai.", 11f, muted).apply {
             setPadding(dp(2), dp(9), dp(2), 0)
         })
         content.addView(access, matchWrap().apply { bottomMargin = dp(15) })
