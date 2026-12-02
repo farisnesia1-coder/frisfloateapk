@@ -42,3 +42,14 @@ This repository is still in development. Do not treat the current source as a re
 ### Build verification
 
 The Android CI workflow compiles the debug variant. Screen capture, OCR, and floating overlay behavior still require on-device testing before release.
+
+
+## Release verification checklist
+
+- [ ] Android debug build completes in CI.
+- [ ] Install and launch on Android 6+ test devices.
+- [ ] Verify overlay permission return flow and floating service lifecycle.
+- [ ] Verify Accessibility reading and one-shot OCR on-device.
+- [ ] Verify region selection, crop coordinates, and local OCR.
+- [ ] Verify Google Search and Google AI Mode handoff on supported devices.
+- [ ] Check memory, battery use, and cleanup after capture.
