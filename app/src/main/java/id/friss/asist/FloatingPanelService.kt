@@ -421,7 +421,7 @@ class FloatingPanelService : Service() {
         if (stroke != Color.TRANSPARENT) setStroke(dp(1), stroke)
     }
 
-    private fun visibleAlpha() = max(0.08f, opacity / 100f)
+    private fun visibleAlpha() = opacity.coerceIn(0, 100) / 100f
     private fun LinearParams(width: Int, height: Int, weight: Float = 0f) =
         LinearLayout.LayoutParams(width, height, weight)
     private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
