@@ -244,6 +244,12 @@ class FloatingPanelService : Service() {
             addView(resultBox)
         }
         card.addView(resultScroll, LinearParams(-1, dp(128)).apply { topMargin = dp(8) })
+        card.addView(TextView(this).apply {
+            text = "Teks hanya dikirim ke Google jika lu menekan tombol pencarian atau Google AI."
+            textSize = 10f
+            setTextColor(0xFF73829A.toInt())
+            setPadding(dp(2), dp(5), dp(2), 0)
+        }, LinearParams(-1, -2))
         card.addView(actionButton("Cari teks layar di Google", false) {
             if (lastScreenText.isBlank()) {
                 Toast.makeText(this, "Baca layar dulu.", Toast.LENGTH_SHORT).show()
@@ -345,7 +351,7 @@ class FloatingPanelService : Service() {
 
     private fun launchGoogleAi(screenText: String) {
         val prompt = "Bantu jelaskan dan rangkum teks dari layar berikut. Jawab dalam bahasa Indonesia:\\n\\n" + screenText.take(3500)
-        val url = "https://www.google.com/search?udm=50&q=${Uri.encode(prompt)}"
+        val url = "https://www.google.com/search?udm=50&hl=id&q=${Uri.encode(prompt)}"
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         hidePanel()
     }
