@@ -81,7 +81,11 @@ class RegionSelectActivity : Activity() {
         val cancel = Button(this).apply {
             text = "Batal"
             isAllCaps = false
-            setOnClickListener { finish() }
+            setOnClickListener {
+                sendBroadcast(android.content.Intent(ScreenCaptureService.ACTION_REGION_CAPTURE_CANCELLED)
+                    .setPackage(packageName))
+                finish()
+            }
         }
         readButton = Button(this).apply {
             text = "Baca area"
