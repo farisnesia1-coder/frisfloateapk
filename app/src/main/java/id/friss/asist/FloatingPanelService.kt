@@ -66,15 +66,10 @@ class FloatingPanelService : Service() {
         val view = TextView(this).apply {
             text = ""
             textSize = 22f
-            setBackgroundResource(R.drawable.ic_fris_asist)
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(0xFF1769E8.toInt())
-                setStroke(dp(2), 0xFFFFFFFF.toInt())
-            }
+            background = getDrawable(R.drawable.ic_fris_asist)
             alpha = visibleAlpha()
             elevation = dp(12).toFloat()
             contentDescription = "Buka floating panel FRIS ASIST"
