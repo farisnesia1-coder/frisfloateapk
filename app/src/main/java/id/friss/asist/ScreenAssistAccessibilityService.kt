@@ -28,28 +28,12 @@ class ScreenAssistAccessibilityService : AccessibilityService() {
     }
 
     fun readVisibleScreen(): String {
-        // Prefer the underlying app window, not FRIS ASIST's own floating panel.
-        var root: AccessibilityNodeInfo? = null
-        for (window in windows) {
-            val candidate = window.root
-            if (candidate != null && candidate.packageName?.toString() != packageName &&
-                window.type == AccessibilityWindowInfo.TYPE_APPLICATION) {
-                root = candidate
-                break
-            }
-            candidate?.recycle()
-        }
-        if (root == null) {
-            val activeRoot = rootInActiveWindow
-            if (activeRoot?.packageName?.toString() != packageName) root = activeRoot
-            else activeRoot?.recycle()
-        }
-        val screenRoot = root ?: return ""
         val collected = LinkedHashSet<String>()
         var visited = 0
 
         fun walk(node: AccessibilityNodeInfo?, depth: Int) {
-            if (node == null || depth > 28 || visited >= 600 || collected.sumOf { it.length } >= MAX_CHARS) return
+            if (node == null || depth > MAX_DEPTH || visited >= MAX_NODES ||
+                collected.sumOf { it.length } >= MAX_CHARS) return
             visited++
 
             val className = node.className?.toString().orEmpty()
@@ -60,7 +44,7 @@ class ScreenAssistAccessibilityService : AccessibilityService() {
             }
 
             for (index in 0 until node.childCount) {
-                if (visited >= 600 || collected.sumOf { it.length } >= MAX_CHARS) break
+                if (visited >= MAX_NODES || collected.sumOf { it.length } >= MAX_CHARS) break
                 val child = node.getChild(index)
                 if (child != null) {
                     try { walk(child, depth + 1) } finally { child.recycle() }
@@ -68,17 +52,37 @@ class ScreenAssistAccessibilityService : AccessibilityService() {
             }
         }
 
-        try {
-            walk(screenRoot, 0)
-        } finally {
-            screenRoot.recycle()
+        // Read every visible application window (including dialogs and app popups),
+        // but never inspect FRIS ASIST's own overlay or system UI.
+        var foundApplicationWindow = false
+        for (window in windows) {
+            if (window.type != AccessibilityWindowInfo.TYPE_APPLICATION) continue
+            val root = window.root ?: continue
+            if (root.packageName?.toString() == packageName) {
+                root.recycle()
+                continue
+            }
+            foundApplicationWindow = true
+            try { walk(root, 0) } finally { root.recycle() }
+            if (visited >= MAX_NODES || collected.sumOf { it.length } >= MAX_CHARS) break
+        }
+
+        if (!foundApplicationWindow) {
+            val root = rootInActiveWindow
+            if (root != null && root.packageName?.toString() != packageName) {
+                try { walk(root, 0) } finally { root.recycle() }
+            } else {
+                root?.recycle()
+            }
         }
 
         return collected.joinToString("\n").take(MAX_CHARS)
     }
 
     companion object {
-        private const val MAX_CHARS = 6000
+        private const val MAX_CHARS = 12000
+        private const val MAX_DEPTH = 36
+        private const val MAX_NODES = 1600
         @Volatile private var activeService: ScreenAssistAccessibilityService? = null
 
         fun readCurrentScreen(): String? = activeService?.readVisibleScreen()
