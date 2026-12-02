@@ -126,7 +126,7 @@ class RegionSelectActivity : Activity() {
     private fun sendResult(value: String) {
         sendBroadcast(android.content.Intent(ScreenCaptureService.ACTION_OCR_RESULT)
             .setPackage(packageName)
-            .putExtra(ScreenCaptureService.EXTRA_OCR_TEXT, value))
+            .putExtra(ScreenCaptureService.EXTRA_OCR_TEXT, value.take(6000)))
     }
 
     override fun onDestroy() {
