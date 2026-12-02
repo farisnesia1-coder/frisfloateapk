@@ -148,7 +148,7 @@ class MainActivity : AppCompatActivity() {
 
         val controls = glassCard().apply { setPadding(dp(17), dp(17), dp(17), dp(16)) }
         controls.addView(sectionLabel("APPEARANCE"))
-        opacityLabel = text("Transparansi panel     ${savedOpacity()}%", 14f, ink, true).apply {
+        opacityLabel = text("Transparansi bubble & panel     ${savedOpacity()}%", 14f, ink, true).apply {
             setPadding(0, dp(13), 0, dp(4))
         }
         controls.addView(opacityLabel)
@@ -159,7 +159,7 @@ class MainActivity : AppCompatActivity() {
             thumbTintList = android.content.res.ColorStateList.valueOf(blue)
             setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
                 override fun onProgressChanged(bar: SeekBar?, value: Int, fromUser: Boolean) {
-                    opacityLabel.text = "Transparansi panel     $value%"
+                    opacityLabel.text = "Transparansi bubble & panel     $value%"
                     saveOpacity(value)
                 }
                 override fun onStartTrackingTouch(bar: SeekBar?) = Unit
