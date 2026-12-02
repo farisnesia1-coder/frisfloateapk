@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildPanelPage() {
-        content.addView(pageHeading("Floating panel", "Atur tampilan bubble yang muncul di atas aplikasi lain."))
+        pageHeading("Floating panel", "Atur tampilan bubble yang muncul di atas aplikasi lain.")
         val preview = glassCard(0xFFFFFFFF.toInt(), 0xFFEAF2FF.toInt()).apply {
             gravity = Gravity.CENTER
             setPadding(dp(18), dp(22), dp(18), dp(22))
@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildSettingsPage() {
-        content.addView(pageHeading("Settings", "Kontrol akses dan preferensi FRIS ASIST."))
+        pageHeading("Settings", "Kontrol akses dan preferensi FRIS ASIST.")
         val access = glassCard().apply { setPadding(dp(17), dp(17), dp(17), dp(16)) }
         access.addView(sectionLabel("DEVICE ACCESS"))
         access.addView(text("Izin perangkat", 18f, ink, true).apply { setPadding(0, dp(7), 0, dp(5)) })
