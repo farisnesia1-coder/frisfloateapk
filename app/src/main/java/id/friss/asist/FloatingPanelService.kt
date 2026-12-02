@@ -42,6 +42,17 @@ class FloatingPanelService : Service() {
     private var lastScreenText: String = ""
     private lateinit var bubbleParams: WindowManager.LayoutParams
 
+    private val ocrReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            val recognized = intent?.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT).orEmpty()
+            if (recognized.isNotBlank()) {
+                lastScreenText = recognized
+                screenResultView?.text = recognized
+                if (panel == null) showPanel()
+            }
+        }
+    }
+
     private val opacityReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             opacity = (intent?.getIntExtra("opacity", 100) ?: 100).coerceIn(0, 100)
@@ -57,6 +68,9 @@ class FloatingPanelService : Service() {
         opacity = getSharedPreferences("settings", MODE_PRIVATE).getInt("opacity", 100)
         ContextCompat.registerReceiver(
             this, opacityReceiver, IntentFilter(ACTION_OPACITY), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ContextCompat.registerReceiver(
+            this, ocrReceiver, IntentFilter(ScreenCaptureService.ACTION_OCR_RESULT), ContextCompat.RECEIVER_NOT_EXPORTED
         )
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         showBubble()
@@ -182,6 +196,10 @@ class FloatingPanelService : Service() {
         card.addView(actionButton("Baca layar tanpa screenshot", false) {
             readScreenText()
         }, LinearParams(-1, dp(44)).apply { topMargin = dp(8) })
+        card.addView(actionButton("Scan layar (OCR)", false) {
+            hidePanel()
+            startActivity(Intent(this, ScreenCaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, LinearParams(-1, dp(44)).apply { topMargin = dp(7) })
 
         val resultBox = TextView(this).apply {
             text = "Hasil bacaan layar akan muncul di sini. Tekan tombol Baca layar saat lu ingin membaca halaman yang sedang terbuka."
@@ -341,6 +359,7 @@ class FloatingPanelService : Service() {
 
     override fun onDestroy() {
         try { unregisterReceiver(opacityReceiver) } catch (_: Exception) {}
+        try { unregisterReceiver(ocrReceiver) } catch (_: Exception) {}
         hidePanel()
         bubble?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         bubble = null
