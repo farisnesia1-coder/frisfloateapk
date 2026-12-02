@@ -61,7 +61,10 @@ class ScreenAssistAccessibilityService : AccessibilityService() {
 
             for (index in 0 until node.childCount) {
                 if (visited >= 600 || collected.sumOf { it.length } >= MAX_CHARS) break
-                walk(node.getChild(index), depth + 1)
+                val child = node.getChild(index)
+                if (child != null) {
+                    try { walk(child, depth + 1) } finally { child.recycle() }
+                }
             }
         }
 
