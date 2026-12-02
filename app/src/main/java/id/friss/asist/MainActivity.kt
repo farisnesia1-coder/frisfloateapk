@@ -192,7 +192,7 @@ class MainActivity : AppCompatActivity() {
         access.addView(secondaryButton("Aktifkan Baca Layar") {
             startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
         }, matchWrap().apply { topMargin = dp(9) })
-        access.addView(text("Baca layar menggunakan Accessibility Service Android. Tidak memakai izin perekaman layar atau mengambil screenshot.", 11f, muted).apply {
+        access.addView(text("Baca layar memakai Accessibility. Scan OCR memakai screenshot API bawaan Accessibility di Android 11+; tidak meminta izin MediaProjection terpisah. OCR diproses lokal saat lu menekan tombol.", 11f, muted).apply {
             setPadding(dp(2), dp(9), dp(2), 0)
         })
         content.addView(access, matchWrap().apply { bottomMargin = dp(15) })
