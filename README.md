@@ -12,18 +12,19 @@ FRIS ASIST is an ad-free, native Kotlin floating assistant for Android. It is an
 - Direct handoff to Google Search's AI Mode entry point.
 - User-initiated screen text reading through Android Accessibility Service.
 - Password and editable text fields are excluded from screen reading.
-- No ads SDK, analytics SDK, screenshot capture, MediaProjection, or OCR dependency.
+- No ads SDK, analytics SDK, or MediaProjection permission. OCR uses Android Accessibility screenshot capability on Android 11+ and on-device ML Kit.
 
 ## Screen reading and privacy
 
 1. Enable **FRIS ASIST** in Android Settings → Accessibility.
 2. Open the floating panel while viewing the app/page you want to read.
-3. Tap **Baca layar**. FRIS ASIST reads text exposed by the visible app's Android Accessibility tree.
+3. Tap **Baca layar (Accessibility)** to read text exposed by the visible app's Android Accessibility tree.
+4. If text is embedded in images or custom-drawn content, tap **Scan OCR layar**. Android 11+ uses the screenshot capability of the already-enabled Accessibility service; there is no separate MediaProjection consent dialog.
 4. The text remains in the panel unless you explicitly tap a Google Search or Google AI action. Those actions send the selected text to Google through the browser.
 
-The Accessibility service ignores accessibility event contents. It reads the current screen only after the user taps the read button. Screen text is not saved to app storage or sent to FRIS servers.
+The Accessibility service ignores accessibility event contents. Both tree reading and OCR start only after an explicit button tap. OCR is processed on-device with ML Kit. Images and recognized text are not saved to app storage or sent to FRIS servers.
 
-**Important limitations:** Android Accessibility can read only content that the other app exposes to accessibility services. Some games, canvas-based interfaces, protected screens, and custom-rendered content may expose little or no text. FRIS ASIST does not bypass secure-window protections and does not use screenshot/OCR as a fallback.
+**Important limitations:** Accessibility may expose little text from games, canvas-based interfaces, or custom-rendered content; OCR can help when visual text is present. Android 11+ is required for the no-extra-consent OCR path. Android 6–10 still support Accessibility text reading but not this OCR capture method. Secure-window protections are respected.
 
 ## Permissions
 
