@@ -350,7 +350,7 @@ class FloatingPanelService : Service() {
     }
 
     private fun launchGoogleAi(screenText: String) {
-        val prompt = "Bantu jelaskan dan rangkum teks dari layar berikut. Jawab dalam bahasa Indonesia:\\n\\n" + screenText.take(3500)
+        val prompt = "Bantu jelaskan dan rangkum teks dari layar berikut. Jawab dalam bahasa Indonesia:\n\n" + screenText.take(3500)
         val url = "https://www.google.com/search?udm=50&hl=id&q=${Uri.encode(prompt)}"
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         hidePanel()
