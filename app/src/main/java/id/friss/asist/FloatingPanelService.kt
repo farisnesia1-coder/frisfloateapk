@@ -43,31 +43,6 @@ class FloatingPanelService : Service() {
     private lateinit var bubbleParams: WindowManager.LayoutParams
     private var panelParams: WindowManager.LayoutParams? = null
 
-    private val ocrReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            val recognized = intent?.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT).orEmpty()
-            if (recognized.isNotBlank()) {
-                lastScreenText = recognized
-                if (panel == null) showPanel()
-                screenResultView?.text = recognized
-            }
-        }
-    }
-
-    private val regionFailureReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (panel == null) showPanel()
-            val cancelled = intent?.action == ScreenCaptureService.ACTION_REGION_CAPTURE_CANCELLED
-            val message = if (cancelled) {
-                "Pemilihan area dibatalkan."
-            } else {
-                "Pemindaian area tidak berhasil. Coba ulangi dan pastikan izin tangkap layar diberikan."
-            }
-            screenResultView?.text = message
-            Toast.makeText(this@FloatingPanelService, message, Toast.LENGTH_SHORT).show()
-        }
-    }
-
     private val opacityReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             opacity = (intent?.getIntExtra("opacity", 100) ?: 100).coerceIn(0, 100)
@@ -83,15 +58,6 @@ class FloatingPanelService : Service() {
         opacity = getSharedPreferences("settings", MODE_PRIVATE).getInt("opacity", 100)
         ContextCompat.registerReceiver(
             this, opacityReceiver, IntentFilter(ACTION_OPACITY), ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-        ContextCompat.registerReceiver(
-            this, ocrReceiver, IntentFilter(ScreenCaptureService.ACTION_OCR_RESULT), ContextCompat.RECEIVER_NOT_EXPORTED
-        )
-        ContextCompat.registerReceiver(
-            this, regionFailureReceiver, IntentFilter().apply {
-                addAction(ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED)
-                addAction(ScreenCaptureService.ACTION_REGION_CAPTURE_CANCELLED)
-            }, ContextCompat.RECEIVER_NOT_EXPORTED
         )
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         showBubble()
@@ -242,19 +208,8 @@ class FloatingPanelService : Service() {
         card.addView(actionButton("Baca layar tanpa screenshot", false) {
             readScreenText()
         }, LinearParams(-1, dp(44)).apply { topMargin = dp(8) })
-        card.addView(actionButton("Scan layar (OCR)", false) {
-            hidePanel()
-            startActivity(Intent(this, ScreenCaptureActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }, LinearParams(-1, dp(44)).apply { topMargin = dp(7) })
-        card.addView(actionButton("Pilih area layar", false) {
-            hidePanel()
-            startActivity(Intent(this, ScreenCaptureActivity::class.java)
-                .putExtra(ScreenCaptureActivity.EXTRA_SELECT_REGION, true)
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }, LinearParams(-1, dp(44)).apply { topMargin = dp(7) })
-
         val resultBox = TextView(this).apply {
-            text = "Hasil bacaan layar akan muncul di sini. Tekan tombol Baca layar saat lu ingin membaca halaman yang sedang terbuka."
+            text = "Hasil pembacaan Accessibility akan muncul di sini. Tekan Baca layar untuk membaca konten aplikasi yang sedang terbuka."
             textSize = 11f
             setTextColor(0xFF536782.toInt())
             setPadding(dp(11), dp(10), dp(11), dp(10))
@@ -469,8 +424,6 @@ class FloatingPanelService : Service() {
 
     override fun onDestroy() {
         try { unregisterReceiver(opacityReceiver) } catch (_: Exception) {}
-        try { unregisterReceiver(ocrReceiver) } catch (_: Exception) {}
-        try { unregisterReceiver(regionFailureReceiver) } catch (_: Exception) {}
         panel?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         panel = null
         panelParams = null
