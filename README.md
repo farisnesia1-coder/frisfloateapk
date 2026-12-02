@@ -1,30 +1,38 @@
 # FRIS ASIST
 
-Floating assistant Android app, built independently. No advertising SDK is included.
+FRIS ASIST is an ad-free, native Kotlin floating-tools app for Android. The app is developed independently and does not include Floatee's proprietary source code or assets.
 
-## Compatibility
-- Minimum Android: 6.0 (API 23), selected for the planned ML Kit OCR dependency.
-- Designed to adapt to supported Android versions and device form factors.
-- Features requiring newer platform APIs will be gated at runtime.
-- Android vendors may apply additional background-service and overlay restrictions.
+## Branding
+- Original blue-and-white FRIS vector mark used for the launcher icon and floating bubble.
+- Dedicated monochrome FRIS notification icon.
+- Native Android vector assets; no external image download is required.
 
-## Current foundation
+## Implemented foundation
 - Native Kotlin Android project.
-- Overlay permission flow.
-- User-controlled floating bubble with drag movement.
-- Foreground notification while the panel is active.
-- Panel opacity setting.
-- Accessibility service declaration reserved for explicit user-initiated actions.
+- Overlay permission flow and draggable floating bubble.
+- Foreground notification while the floating tools are active.
+- Adjustable bubble/panel opacity.
+- Floating panel with Google Search and a direct Google AI Mode handoff URL.
+- Accessibility text reading initiated only when the user taps the read button.
+- One-shot OCR fallback using Android MediaProjection consent and Google ML Kit Text Recognition.
+- OCR processing is local to the device; the capture service stops after one capture and does not upload or persist the image.
+- Floating panel can be dragged by its header and its width can be adjusted using the bottom handle.
+- Android CI workflow added for debug compilation.
 
-## Planned
-- User-triggered screen capture with Android MediaProjection consent.
-- OCR with Google ML Kit.
-- Search selected text with Google.
-- Send selected text or an image to a user-selected AI destination.
-- Selectable screen region and movable/resizable result panel.
-- Clipboard actions and quick tools.
+## Screen reading behavior and limits
+1. Accessibility reading is preferred because it reads exposed UI text without taking a screenshot.
+2. If the app does not expose text through Accessibility, the user can choose Scan layar (OCR). Android displays its own screen-capture consent dialog first.
+3. Apps that use secure-window protection may show a blank/blocked capture. FRIS ASIST does not bypass secure-window restrictions.
+4. OCR accuracy depends on text size, contrast, language, and screen content. Password and editable text fields are excluded from Accessibility reading.
+
+## Still being developed
+- Lens-like region selection/cropping before OCR.
+- A more robust Google AI Mode handoff and device/region fallback behavior.
+- Full panel height resizing and final motion polish.
+- Launcher icon variants and broad Android-device compatibility checks.
+- Complete build, install, and runtime testing across Android versions.
 
 ## Build
-Open this repository in Android Studio with JDK 17 and Android SDK 35 installed, then sync Gradle and run the `:app` configuration.
+Open this repository in Android Studio with JDK 17 and Android SDK 35 installed, then sync Gradle and run the app configuration. The GitHub Actions workflow also attempts the app debug build on pushes and pull requests.
 
-This is an initial source scaffold, not a release APK. Device testing and completion of the planned scan flows are still required.
+This repository is still in development. Do not treat the current source as a release-ready APK until CI and real-device tests pass.
