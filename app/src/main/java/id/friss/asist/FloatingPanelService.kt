@@ -41,6 +41,7 @@ class FloatingPanelService : Service() {
     private var screenResultView: TextView? = null
     private var lastScreenText: String = ""
     private lateinit var bubbleParams: WindowManager.LayoutParams
+    private var panelParams: WindowManager.LayoutParams? = null
 
     private val ocrReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -175,6 +176,29 @@ class FloatingPanelService : Service() {
             setOnClickListener { hidePanel() }
         }
         header.addView(close)
+        var dragStartX = 0f
+        var dragStartY = 0f
+        var panelStartX = 0
+        var panelStartY = 0
+        header.setOnTouchListener { _, event ->
+            val params = panelParams
+            if (params == null) false else when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    dragStartX = event.rawX
+                    dragStartY = event.rawY
+                    panelStartX = params.x
+                    panelStartY = params.y
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    params.x = panelStartX - (event.rawX - dragStartX).toInt()
+                    params.y = (panelStartY + event.rawY - dragStartY).toInt()
+                    try { windowManager.updateViewLayout(card, params) } catch (_: Exception) {}
+                    true
+                }
+                else -> true
+            }
+        }
         card.addView(header)
         card.addView(label("QUICK SEARCH").apply { setPadding(0, dp(13), 0, dp(7)) })
 
@@ -243,6 +267,32 @@ class FloatingPanelService : Service() {
         card.addView(actionButton("Sembunyikan bubble", false) {
             stopSelf()
         }, LinearParams(-1, dp(44)))
+        val resizeHandle = TextView(this).apply {
+            text = "Tarik untuk ubah lebar panel"
+            textSize = 10f
+            gravity = Gravity.END or Gravity.CENTER_VERTICAL
+            setTextColor(0xFF73829A.toInt())
+            setPadding(0, dp(7), dp(3), 0)
+        }
+        card.addView(resizeHandle, LinearParams(-1, dp(27)))
+        var resizeStartX = 0f
+        var widthAtStart = dp(286)
+        resizeHandle.setOnTouchListener { _, event ->
+            val params = panelParams
+            if (params == null) false else when (event.action) {
+                MotionEvent.ACTION_DOWN -> {
+                    resizeStartX = event.rawX
+                    widthAtStart = params.width
+                    true
+                }
+                MotionEvent.ACTION_MOVE -> {
+                    params.width = (widthAtStart + resizeStartX - event.rawX).toInt().coerceIn(dp(250), dp(420))
+                    try { windowManager.updateViewLayout(card, params) } catch (_: Exception) {}
+                    true
+                }
+                else -> true
+            }
+        }
 
         val type = if (Build.VERSION.SDK_INT >= 26)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
@@ -258,6 +308,7 @@ class FloatingPanelService : Service() {
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
         panel = card
+        panelParams = params
         windowManager.addView(card, params)
         query.requestFocus()
     }
@@ -305,6 +356,7 @@ class FloatingPanelService : Service() {
             try { windowManager.removeView(view) } catch (_: Exception) {}
         }
         panel = null
+        panelParams = null
     }
 
     private fun actionButton(title: String, primary: Boolean, action: () -> Unit) =
