@@ -64,8 +64,9 @@ class FloatingPanelService : Service() {
 
     private fun showBubble() {
         val view = TextView(this).apply {
-            text = "F"
+            text = ""
             textSize = 22f
+            setBackgroundResource(R.drawable.ic_fris_asist)
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
@@ -339,7 +340,7 @@ class FloatingPanelService : Service() {
         NotificationCompat.Builder(this, "fris_panel")
             .setContentTitle("FRIS ASIST aktif")
             .setContentText("Ketuk bubble untuk membuka floating tools.")
-            .setSmallIcon(android.R.drawable.ic_menu_view)
+            .setSmallIcon(R.drawable.ic_fris_notification)
             .setOngoing(true)
             .build()
 
