@@ -48,8 +48,8 @@ class FloatingPanelService : Service() {
             val recognized = intent?.getStringExtra(ScreenCaptureService.EXTRA_OCR_TEXT).orEmpty()
             if (recognized.isNotBlank()) {
                 lastScreenText = recognized
-                screenResultView?.text = recognized
                 if (panel == null) showPanel()
+                screenResultView?.text = recognized
             }
         }
     }
