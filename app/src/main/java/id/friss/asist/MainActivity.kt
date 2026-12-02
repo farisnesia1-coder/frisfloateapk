@@ -117,7 +117,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildPanelPage() {
-        pageHeading("Floating panel", "Atur tampilan bubble yang muncul di atas aplikasi lain.")
+        content.addView(pageHeading("Floating panel", "Atur tampilan bubble yang muncul di atas aplikasi lain."))
         val preview = glassCard(0xFFFFFFFF.toInt(), 0xFFEAF2FF.toInt()).apply {
             gravity = Gravity.CENTER
             setPadding(dp(18), dp(22), dp(18), dp(22))
@@ -178,7 +178,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun buildSettingsPage() {
-        pageHeading("Settings", "Kontrol akses dan preferensi FRIS ASIST.")
+        content.addView(pageHeading("Settings", "Kontrol akses dan preferensi FRIS ASIST."))
         val access = glassCard().apply { setPadding(dp(17), dp(17), dp(17), dp(16)) }
         access.addView(sectionLabel("DEVICE ACCESS"))
         access.addView(text("Izin perangkat", 18f, ink, true).apply { setPadding(0, dp(7), 0, dp(5)) })
@@ -216,9 +216,10 @@ class MainActivity : AppCompatActivity() {
         return row
     }
 
-    private fun pageHeading(title: String, subtitle: String) {
-        content.addView(text(title, 27f, ink, true))
-        content.addView(text(subtitle, 13f, muted).apply { setPadding(0, dp(6), 0, dp(22)) })
+    private fun pageHeading(title: String, subtitle: String): View = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        addView(text(title, 27f, ink, true))
+        addView(text(subtitle, 13f, muted).apply { setPadding(0, dp(6), 0, dp(22)) })
     }
 
     private fun bottomBar(): View = LinearLayout(this).apply {
