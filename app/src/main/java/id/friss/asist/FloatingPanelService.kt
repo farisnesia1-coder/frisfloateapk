@@ -8,27 +8,41 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import android.graphics.Color
 import android.graphics.PixelFormat
+import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.net.Uri
 import android.os.Build
 import android.os.IBinder
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.view.WindowManager
+import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputMethodManager
+import android.content.Context.INPUT_METHOD_SERVICE
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
+import kotlin.math.abs
 import kotlin.math.max
 
 class FloatingPanelService : Service() {
     private lateinit var windowManager: WindowManager
     private var bubble: TextView? = null
+    private var panel: View? = null
     private var opacity = 100
+    private lateinit var bubbleParams: WindowManager.LayoutParams
 
     private val opacityReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             opacity = (intent?.getIntExtra("opacity", 100) ?: 100).coerceIn(0, 100)
-            bubble?.alpha = max(0.05f, opacity / 100f)
+            bubble?.alpha = visibleAlpha()
+            panel?.alpha = visibleAlpha()
         }
     }
 
@@ -40,30 +54,38 @@ class FloatingPanelService : Service() {
         ContextCompat.registerReceiver(
             this, opacityReceiver, IntentFilter(ACTION_OPACITY), ContextCompat.RECEIVER_NOT_EXPORTED
         )
+        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         showBubble()
     }
 
     private fun showBubble() {
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         val view = TextView(this).apply {
             text = "F"
             textSize = 22f
             gravity = Gravity.CENTER
-            setTextColor(0xFFFFFFFF.toInt())
+            setTextColor(Color.WHITE)
+            typeface = Typeface.create("sans-serif", Typeface.BOLD)
             background = GradientDrawable().apply {
                 shape = GradientDrawable.OVAL
                 setColor(0xFF1769E8.toInt())
-                setStroke(2, 0xFFFFFFFF.toInt())
+                setStroke(dp(2), 0xFFFFFFFF.toInt())
             }
-            alpha = max(0.05f, opacity / 100f)
-            elevation = 12f
+            alpha = visibleAlpha()
+            elevation = dp(12).toFloat()
+            contentDescription = "Buka floating panel FRIS ASIST"
         }
         val type = if (Build.VERSION.SDK_INT >= 26)
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
-        val params = WindowManager.LayoutParams(
-            58, 58, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
-        ).apply { gravity = Gravity.TOP or Gravity.END; x = 24; y = 220 }
+        bubbleParams = WindowManager.LayoutParams(
+            dp(58), dp(58), type,
+            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = dp(18)
+            y = dp(220)
+        }
         var downX = 0f
         var downY = 0f
         var startX = 0
@@ -71,21 +93,21 @@ class FloatingPanelService : Service() {
         view.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
-                    downX = event.rawX; downY = event.rawY
-                    startX = params.x; startY = params.y
+                    downX = event.rawX
+                    downY = event.rawY
+                    startX = bubbleParams.x
+                    startY = bubbleParams.y
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
-                    params.x = startX - (event.rawX - downX).toInt()
-                    params.y = startY + (event.rawY - downY).toInt()
-                    windowManager.updateViewLayout(view, params)
+                    bubbleParams.x = startX - (event.rawX - downX).toInt()
+                    bubbleParams.y = startY + (event.rawY - downY).toInt()
+                    windowManager.updateViewLayout(view, bubbleParams)
                     true
                 }
                 MotionEvent.ACTION_UP -> {
-                    if (kotlin.math.abs(event.rawX - downX) < 8 &&
-                        kotlin.math.abs(event.rawY - downY) < 8) {
-                        startActivity(Intent(this, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    if (abs(event.rawX - downX) < dp(8) && abs(event.rawY - downY) < dp(8)) {
+                        togglePanel()
                     }
                     true
                 }
@@ -93,14 +115,159 @@ class FloatingPanelService : Service() {
             }
         }
         bubble = view
-        windowManager.addView(view, params)
+        windowManager.addView(view, bubbleParams)
     }
+
+    private fun togglePanel() {
+        if (panel != null) {
+            hidePanel()
+        } else {
+            showPanel()
+        }
+    }
+
+    private fun showPanel() {
+        val card = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(dp(17), dp(15), dp(17), dp(16))
+            background = GradientDrawable(
+                GradientDrawable.Orientation.TL_BR,
+                intArrayOf(0xF9FFFFFF.toInt(), 0xF0EAF2FF.toInt())
+            ).apply {
+                cornerRadius = dp(24).toFloat()
+                setStroke(dp(1), 0xFFFFFFFF.toInt())
+            }
+            elevation = dp(18).toFloat()
+            alpha = visibleAlpha()
+        }
+
+        val header = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+        }
+        val title = TextView(this).apply {
+            text = "FRIS ASIST"
+            textSize = 16f
+            setTextColor(0xFF142744.toInt())
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+        }
+        header.addView(title, LinearParams(0, -2, 1f))
+        val close = TextView(this).apply {
+            text = "×"
+            textSize = 25f
+            gravity = Gravity.CENTER
+            setTextColor(0xFF73829A.toInt())
+            setPadding(dp(10), 0, dp(2), dp(3))
+            setOnClickListener { hidePanel() }
+        }
+        header.addView(close)
+        card.addView(header)
+        card.addView(label("QUICK SEARCH").apply { setPadding(0, dp(13), 0, dp(7)) })
+
+        val query = EditText(this).apply {
+            hint = "Cari sesuatu di Google"
+            textSize = 13f
+            singleLine = true
+            imeOptions = EditorInfo.IME_ACTION_SEARCH
+            setTextColor(0xFF142744.toInt())
+            setHintTextColor(0xFF8997AB.toInt())
+            setPadding(dp(12), dp(11), dp(12), dp(11))
+            background = rounded(0xFFFFFFFF.toInt(), 0xFFDCE7F7.toInt(), 14)
+        }
+        card.addView(query, LinearParams(-1, dp(48)))
+        val search = actionButton("Cari di Google", true) {
+            launchSearch(query.text?.toString().orEmpty())
+        }
+        card.addView(search, LinearParams(-1, dp(46)).apply { topMargin = dp(9) })
+        query.setOnEditorActionListener { _, actionId, _ ->
+            if (actionId == EditorInfo.IME_ACTION_SEARCH) {
+                launchSearch(query.text?.toString().orEmpty())
+                true
+            } else false
+        }
+
+        card.addView(divider().apply { setPadding(0, dp(5), 0, dp(5)) })
+        card.addView(actionButton("Buka aplikasi FRIS ASIST", false) {
+            startActivity(Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }, LinearParams(-1, dp(44)))
+        card.addView(actionButton("Sembunyikan bubble", false) {
+            stopSelf()
+        }, LinearParams(-1, dp(44)))
+
+        val type = if (Build.VERSION.SDK_INT >= 26)
+            WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+        else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
+        val params = WindowManager.LayoutParams(
+            dp(286), WindowManager.LayoutParams.WRAP_CONTENT, type,
+            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
+            PixelFormat.TRANSLUCENT
+        ).apply {
+            gravity = Gravity.TOP or Gravity.END
+            x = dp(16)
+            y = bubbleParams.y + dp(68)
+            softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
+        }
+        panel = card
+        windowManager.addView(card, params)
+        query.requestFocus()
+    }
+
+    private fun launchSearch(rawQuery: String) {
+        val query = rawQuery.trim()
+        if (query.isEmpty()) return
+        val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+        panel?.let { keyboard.hideSoftInputFromWindow(it.windowToken, 0) }
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=${Uri.encode(query)}"))
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+        hidePanel()
+    }
+
+    private fun hidePanel() {
+        panel?.let { view ->
+            try { windowManager.removeView(view) } catch (_: Exception) {}
+        }
+        panel = null
+    }
+
+    private fun actionButton(title: String, primary: Boolean, action: () -> Unit) =
+        TextView(this).apply {
+            text = title
+            textSize = 13f
+            gravity = Gravity.CENTER
+            typeface = Typeface.create("sans-serif-medium", Typeface.NORMAL)
+            setTextColor(if (primary) Color.WHITE else 0xFF1769E8.toInt())
+            background = rounded(if (primary) 0xFF1769E8.toInt() else 0xFFEAF2FF.toInt(), Color.TRANSPARENT, 14)
+            setOnClickListener { action() }
+        }
+
+    private fun label(value: String) = TextView(this).apply {
+        text = value
+        textSize = 10f
+        letterSpacing = .12f
+        setTextColor(0xFF3977D8.toInt())
+        typeface = Typeface.DEFAULT_BOLD
+    }
+
+    private fun divider() = View(this).apply {
+        setBackgroundColor(0xFFE5ECF6.toInt())
+        layoutParams = LinearParams(-1, dp(1)).apply { topMargin = dp(11); bottomMargin = dp(6) }
+    }
+
+    private fun rounded(color: Int, stroke: Int, radius: Int) = GradientDrawable().apply {
+        cornerRadius = dp(radius).toFloat()
+        setColor(color)
+        if (stroke != Color.TRANSPARENT) setStroke(dp(1), stroke)
+    }
+
+    private fun visibleAlpha() = max(0.08f, opacity / 100f)
+    private fun LinearParams(width: Int, height: Int, weight: Float = 0f) =
+        LinearLayout.LayoutParams(width, height, weight)
+    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel(
-                "fris_panel", "FRIS ASIST panel", NotificationManager.IMPORTANCE_LOW
-            )
+            val channel = NotificationChannel("fris_panel", "FRIS ASIST panel", NotificationManager.IMPORTANCE_LOW)
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -108,13 +275,14 @@ class FloatingPanelService : Service() {
     private fun notification(): Notification =
         NotificationCompat.Builder(this, "fris_panel")
             .setContentTitle("FRIS ASIST aktif")
-            .setContentText("Panel mengambang berjalan. Ketuk untuk membuka pengaturan.")
+            .setContentText("Ketuk bubble untuk membuka floating tools.")
             .setSmallIcon(android.R.drawable.ic_menu_view)
             .setOngoing(true)
             .build()
 
     override fun onDestroy() {
         try { unregisterReceiver(opacityReceiver) } catch (_: Exception) {}
+        hidePanel()
         bubble?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         bubble = null
         super.onDestroy()
