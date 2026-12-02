@@ -17,8 +17,8 @@ import android.widget.Toast
  */
 class ScreenCaptureActivity : Activity() {
     private val requestCode = 912
-    private var waitingForRegionCapture = false
     private var receiverRegistered = false
+    private lateinit var infoView: TextView
 
     private val regionReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
@@ -46,12 +46,12 @@ class ScreenCaptureActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
-        val info = TextView(this).apply {
+        infoView = TextView(this).apply {
             text = "FRIS ASIST\n\nAndroid akan meminta izin untuk menangkap layar satu kali agar teks dapat dibaca dengan OCR. Tekan Izinkan pada dialog sistem untuk melanjutkan."
             textSize = 16f
             setPadding(32, 48, 32, 32)
         }
-        setContentView(info)
+        setContentView(infoView)
         @Suppress("DEPRECATION")
         startActivityForResult(manager.createScreenCaptureIntent(), requestCode)
     }
@@ -63,7 +63,6 @@ class ScreenCaptureActivity : Activity() {
         if (resultCode == RESULT_OK && data != null) {
             val selectRegion = intent.getBooleanExtra(EXTRA_SELECT_REGION, false)
             if (selectRegion) {
-                waitingForRegionCapture = true
                 ContextCompat.registerReceiver(
                     this,
                     regionReceiver,
@@ -98,7 +97,7 @@ class ScreenCaptureActivity : Activity() {
     }
 
     private fun infoMessage(message: String) {
-        (findViewById<android.view.View>(android.R.id.content) as? TextView)?.text = message
+        if (::infoView.isInitialized) infoView.text = message
     }
 
     override fun onDestroy() {
