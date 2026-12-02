@@ -156,6 +156,7 @@ class FloatingPanelService : Service() {
             alpha = visibleAlpha()
         }
 
+        var panelWindow: View? = null
         val header = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
@@ -193,7 +194,7 @@ class FloatingPanelService : Service() {
                 MotionEvent.ACTION_MOVE -> {
                     params.x = panelStartX - (event.rawX - dragStartX).toInt()
                     params.y = (panelStartY + event.rawY - dragStartY).toInt()
-                    try { windowManager.updateViewLayout(card, params) } catch (_: Exception) {}
+                    panelWindow?.let { try { windowManager.updateViewLayout(it, params) } catch (_: Exception) {} }
                     true
                 }
                 else -> true
@@ -280,7 +281,7 @@ class FloatingPanelService : Service() {
             stopSelf()
         }, LinearParams(-1, dp(44)))
         val resizeHandle = TextView(this).apply {
-            text = "Tarik untuk ubah lebar panel"
+            text = "Tarik untuk ubah ukuran panel"
             textSize = 10f
             gravity = Gravity.END or Gravity.CENTER_VERTICAL
             setTextColor(0xFF73829A.toInt())
@@ -288,13 +289,17 @@ class FloatingPanelService : Service() {
         }
         card.addView(resizeHandle, LinearParams(-1, dp(27)))
         var resizeStartX = 0f
+        var resizeStartY = 0f
         var widthAtStart = dp(286)
+        var heightAtStart = dp(540)
         resizeHandle.setOnTouchListener { _, event ->
             val params = panelParams
             if (params == null) false else when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     resizeStartX = event.rawX
+                    resizeStartY = event.rawY
                     widthAtStart = params.width
+                    heightAtStart = params.height
                     true
                 }
                 MotionEvent.ACTION_MOVE -> {
@@ -310,7 +315,7 @@ class FloatingPanelService : Service() {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         val params = WindowManager.LayoutParams(
-            dp(286), WindowManager.LayoutParams.WRAP_CONTENT, type,
+            dp(286), dp(540), type,
             WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
@@ -319,13 +324,19 @@ class FloatingPanelService : Service() {
             y = bubbleParams.y + dp(68)
             softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE
         }
-        panel = card
+        val panelScroll = android.widget.ScrollView(this).apply {
+            isFillViewport = false
+            clipToPadding = false
+            addView(card)
+        }
+        panelWindow = panelScroll
+        panel = panelScroll
         panelParams = params
-        card.alpha = 0f
-        card.scaleX = .96f
-        card.scaleY = .96f
-        windowManager.addView(card, params)
-        card.animate().alpha(visibleAlpha()).scaleX(1f).scaleY(1f).setDuration(180).start()
+        panelScroll.alpha = 0f
+        panelScroll.scaleX = .96f
+        panelScroll.scaleY = .96f
+        windowManager.addView(panelScroll, params)
+        panelScroll.animate().alpha(visibleAlpha()).scaleX(1f).scaleY(1f).setDuration(180).start()
         query.requestFocus()
     }
 
