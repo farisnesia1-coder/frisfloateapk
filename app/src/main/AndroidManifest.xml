@@ -7,6 +7,8 @@
 
     <application
         android:allowBackup="false"
+        android:icon="@drawable/ic_fris_asist"
+        android:roundIcon="@drawable/ic_fris_asist"
         android:label="FRIS ASIST"
         android:supportsRtl="true"
         android:theme="@style/Theme.FrisAsist">
