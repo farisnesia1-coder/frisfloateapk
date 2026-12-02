@@ -205,8 +205,8 @@ class FloatingPanelService : Service() {
             launchSearch(query.text?.toString().orEmpty())
         }
         card.addView(search, LinearParams(-1, dp(46)).apply { topMargin = dp(9) })
-        card.addView(actionButton("Baca layar (Accessibility)", false) {
-            readScreenText()
+        card.addView(actionButton("Baca layar + OCR (otomatis)", false) {
+            readScreenWithOcr()
         }, LinearParams(-1, dp(44)).apply { topMargin = dp(8) })
         card.addView(actionButton("Scan OCR layar", false) {
             scanScreenOcr()
@@ -341,6 +341,21 @@ class FloatingPanelService : Service() {
         } else {
             result
         }
+    }
+
+    private fun readScreenWithOcr() {
+        val result = ScreenAssistAccessibilityService.readCurrentScreen()
+        if (result == null) {
+            readScreenText()
+            return
+        }
+        lastScreenText = result
+        screenResultView?.text = if (result.isBlank()) {
+            "Accessibility belum menemukan teks. OCR visual sedang dicoba…"
+        } else {
+            result + "\n\nMemeriksa teks visual dengan OCR…"
+        }
+        scanScreenOcr()
     }
 
     private fun scanScreenOcr() {
