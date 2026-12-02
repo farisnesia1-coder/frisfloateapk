@@ -107,67 +107,86 @@ class ScreenCaptureService : Service() {
             DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
             imageReader?.surface, null, handler
         )
-        handler.postDelayed({
-            val image = imageReader?.acquireLatestImage()
-            if (image == null) {
-                publishResult("Layar belum bisa ditangkap. Coba ulangi sekali lagi.")
-                if (selectRegion) sendRegionCaptureFailed()
-                stopSelf()
-                return@postDelayed
+        val reader = imageReader ?: run {
+            publishResult("Layar belum bisa disiapkan untuk ditangkap.")
+            if (selectRegion) sendRegionCaptureFailed()
+            stopSelf()
+            return
+        }
+        var frameHandled = false
+        reader.setOnImageAvailableListener({ source ->
+            if (frameHandled) {
+                source.acquireLatestImage()?.close()
+                return@setOnImageAvailableListener
             }
-            val bitmap = try {
-                val plane = image.planes[0]
-                val buffer = plane.buffer
-                val pixelStride = plane.pixelStride
-                val rowStride = plane.rowStride
-                val rowPadding = rowStride - pixelStride * width
-                val padded = Bitmap.createBitmap(
-                    width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888
-                )
-                padded.copyPixelsFromBuffer(buffer)
-                Bitmap.createBitmap(padded, 0, 0, width, height).also {
-                    if (it !== padded) padded.recycle()
-                }
-            } catch (_: Exception) {
-                null
-            } finally {
-                image.close()
-            }
-            if (bitmap == null) {
-                publishResult("Gagal memproses hasil tangkapan layar.")
-                if (selectRegion) sendRegionCaptureFailed()
-                stopSelf()
-                return@postDelayed
-            }
-            if (selectRegion) {
-                val imageFile = File(cacheDir, "fris_screen_selection_${System.currentTimeMillis()}.png")
-                try {
-                    val compressed = FileOutputStream(imageFile).use { output ->
-                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output).also { output.flush() }
-                    }
-                    if (!compressed || imageFile.length() == 0L) {
-                        throw IllegalStateException("Screenshot cache file is empty")
-                    }
-                    bitmap.recycle()
-                    regionCaptureFinished = true
-                    startActivity(Intent(this, RegionSelectActivity::class.java)
-                        .putExtra(RegionSelectActivity.EXTRA_IMAGE_PATH, imageFile.absolutePath)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                } catch (_: Exception) {
-                    if (!bitmap.isRecycled) bitmap.recycle()
-                    imageFile.delete()
-                    publishResult("Tidak dapat menyiapkan pemilihan area layar.")
-                    sendRegionCaptureFailed()
-                } finally {
-                    stopSelf()
-                }
-            } else {
-                runOcr(bitmap)
-            }
-        }, 700L)
+            val image = source.acquireLatestImage() ?: return@setOnImageAvailableListener
+            frameHandled = true
+            source.setOnImageAvailableListener(null, null)
+            handleCapturedImage(image)
+        }, handler)
+        if (virtualDisplay == null) {
+            reader.setOnImageAvailableListener(null, null)
+            publishResult("Android tidak dapat membuat sesi tangkap layar.")
+            if (selectRegion) sendRegionCaptureFailed()
+            stopSelf()
+        }
     }
 
-    private fun runOcr(bitmap: Bitmap) {
+    private fun handleCapturedImage(image: android.media.Image) {
+        val width = image.width
+        val height = image.height
+        val bitmap = try {
+            val plane = image.planes[0]
+            val buffer = plane.buffer
+            val pixelStride = plane.pixelStride
+            val rowStride = plane.rowStride
+            val rowPadding = rowStride - pixelStride * width
+            val padded = Bitmap.createBitmap(
+                width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888
+            )
+            padded.copyPixelsFromBuffer(buffer)
+            Bitmap.createBitmap(padded, 0, 0, width, height).also {
+                if (it !== padded) padded.recycle()
+            }
+        } catch (_: Exception) {
+            null
+        } finally {
+            image.close()
+        }
+        if (bitmap == null) {
+            publishResult("Gagal memproses hasil tangkapan layar.")
+            if (selectRegion) sendRegionCaptureFailed()
+            stopSelf()
+            return
+        }
+        if (selectRegion) {
+            val imageFile = File(cacheDir, "fris_screen_selection_${System.currentTimeMillis()}.png")
+            try {
+                val compressed = FileOutputStream(imageFile).use { output ->
+                    bitmap.compress(Bitmap.CompressFormat.PNG, 100, output).also { output.flush() }
+                }
+                if (!compressed || imageFile.length() == 0L) {
+                    throw IllegalStateException("Screenshot cache file is empty")
+                }
+                bitmap.recycle()
+                regionCaptureFinished = true
+                startActivity(Intent(this, RegionSelectActivity::class.java)
+                    .putExtra(RegionSelectActivity.EXTRA_IMAGE_PATH, imageFile.absolutePath)
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) {
+                if (!bitmap.isRecycled) bitmap.recycle()
+                imageFile.delete()
+                publishResult("Tidak dapat menyiapkan pemilihan area layar.")
+                sendRegionCaptureFailed()
+            } finally {
+                stopSelf()
+            }
+        } else {
+            runOcr(bitmap)
+        }
+    }
+
+    private fun runOcr    private fun runOcr(bitmap: Bitmap) {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { result ->
