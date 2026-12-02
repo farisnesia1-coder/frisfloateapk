@@ -90,7 +90,8 @@ class ScreenCaptureService : Service() {
         return START_NOT_STICKY
     }
 
-    // The consent Activity finishes before this one-shot frame is requested, so the target app can return to the foreground.\n    private fun captureOnce() {
+    // The consent Activity finishes before this one-shot frame is requested, so the target app can return to the foreground.
+    private fun captureOnce() {
         val wm = getSystemService(WINDOW_SERVICE) as WindowManager
         val metrics = DisplayMetrics()
         @Suppress("DEPRECATION")
