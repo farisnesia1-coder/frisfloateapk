@@ -1,0 +1,180 @@
+package id.friss.asist
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.Service
+import android.content.Context
+import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.PixelFormat
+import android.hardware.display.DisplayManager
+import android.hardware.display.VirtualDisplay
+import android.media.ImageReader
+import android.media.projection.MediaProjection
+import android.media.projection.MediaProjectionManager
+import android.os.Build
+import android.os.Handler
+import android.os.HandlerThread
+import android.os.IBinder
+import android.util.DisplayMetrics
+import android.view.WindowManager
+import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
+import com.google.mlkit.vision.common.InputImage
+import com.google.mlkit.vision.text.TextRecognition
+import com.google.mlkit.vision.text.latin.TextRecognizerOptions
+
+/**
+ * One-shot OCR fallback. It is started only with the result of Android's
+ * MediaProjection consent dialog, captures once, processes locally, then stops.
+ */
+class ScreenCaptureService : Service() {
+    private var projection: MediaProjection? = null
+    private var virtualDisplay: VirtualDisplay? = null
+    private var imageReader: ImageReader? = null
+    private var worker: HandlerThread? = null
+    private val mainHandler = Handler(android.os.Looper.getMainLooper())
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        if (intent == null) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        createChannel()
+        val notification = NotificationCompat.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_fris_notification)
+            .setContentTitle("FRIS ASIST membaca layar")
+            .setContentText("Pemindaian satu kali sedang diproses di perangkat.")
+            .setOngoing(true)
+            .build()
+        if (Build.VERSION.SDK_INT >= 29) {
+            startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION)
+        } else {
+            startForeground(NOTIFICATION_ID, notification)
+        }
+
+        val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
+        val resultData = if (Build.VERSION.SDK_INT >= 33) {
+            intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
+        } else {
+            @Suppress("DEPRECATION") intent.getParcelableExtra(EXTRA_RESULT_DATA)
+        }
+        if (resultData == null || resultCode != android.app.Activity.RESULT_OK) {
+            publishResult("Izin tangkap layar tidak tersedia.")
+            stopSelf()
+            return START_NOT_STICKY
+        }
+
+        try {
+            val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
+            projection = manager.getMediaProjection(resultCode, resultData)
+            projection?.registerCallback(object : MediaProjection.Callback() {
+                override fun onStop() { stopSelf() }
+            }, mainHandler)
+            captureOnce()
+        } catch (_: Exception) {
+            publishResult("Pemindaian layar gagal dimulai pada perangkat ini.")
+            stopSelf()
+        }
+        return START_NOT_STICKY
+    }
+
+    private fun captureOnce() {
+        val wm = getSystemService(WINDOW_SERVICE) as WindowManager
+        val metrics = DisplayMetrics()
+        @Suppress("DEPRECATION")
+        wm.defaultDisplay.getRealMetrics(metrics)
+        val width = metrics.widthPixels.coerceAtLeast(1)
+        val height = metrics.heightPixels.coerceAtLeast(1)
+        val density = metrics.densityDpi
+        worker = HandlerThread("fris-screen-ocr").also { it.start() }
+        val handler = Handler(worker!!.looper)
+        imageReader = ImageReader.newInstance(width, height, PixelFormat.RGBA_8888, 2)
+        virtualDisplay = projection?.createVirtualDisplay(
+            "FRIS-ASIST-OneShot",
+            width, height, density,
+            DisplayManager.VIRTUAL_DISPLAY_FLAG_AUTO_MIRROR,
+            imageReader?.surface, null, handler
+        )
+        handler.postDelayed({
+            val image = imageReader?.acquireLatestImage()
+            if (image == null) {
+                publishResult("Layar belum bisa ditangkap. Coba ulangi sekali lagi.")
+                stopSelf()
+                return@postDelayed
+            }
+            val bitmap = try {
+                val plane = image.planes[0]
+                val buffer = plane.buffer
+                val pixelStride = plane.pixelStride
+                val rowStride = plane.rowStride
+                val rowPadding = rowStride - pixelStride * width
+                val padded = Bitmap.createBitmap(
+                    width + rowPadding / pixelStride, height, Bitmap.Config.ARGB_8888
+                )
+                padded.copyPixelsFromBuffer(buffer)
+                Bitmap.createBitmap(padded, 0, 0, width, height).also {
+                    if (it !== padded) padded.recycle()
+                }
+            } catch (_: Exception) {
+                null
+            } finally {
+                image.close()
+            }
+            if (bitmap == null) {
+                publishResult("Gagal memproses hasil tangkapan layar.")
+                stopSelf()
+                return@postDelayed
+            }
+            runOcr(bitmap)
+        }, 700L)
+    }
+
+    private fun runOcr(bitmap: Bitmap) {
+        val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
+        recognizer.process(InputImage.fromBitmap(bitmap, 0))
+            .addOnSuccessListener { result ->
+                val text = result.text.trim()
+                publishResult(if (text.isBlank()) "Tidak ada teks yang terdeteksi pada layar." else text.take(6000))
+            }
+            .addOnFailureListener {
+                publishResult("OCR tidak berhasil membaca layar ini. Coba gunakan Baca layar biasa.")
+            }
+            .addOnCompleteListener {
+                recognizer.close()
+                bitmap.recycle()
+                stopSelf()
+            }
+    }
+
+    private fun publishResult(value: String) {
+        sendBroadcast(Intent(ACTION_OCR_RESULT).setPackage(packageName).putExtra(EXTRA_OCR_TEXT, value))
+    }
+
+    private fun createChannel() {
+        if (Build.VERSION.SDK_INT >= 26) {
+            val channel = NotificationChannel(CHANNEL, "FRIS ASIST screen reading", NotificationManager.IMPORTANCE_LOW)
+            getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
+        }
+    }
+
+    override fun onDestroy() {
+        virtualDisplay?.release()
+        imageReader?.close()
+        projection?.stop()
+        worker?.quitSafely()
+        super.onDestroy()
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    companion object {
+        const val ACTION_OCR_RESULT = "id.friss.asist.OCR_RESULT"
+        const val EXTRA_OCR_TEXT = "ocr_text"
+        const val EXTRA_RESULT_CODE = "projection_result_code"
+        const val EXTRA_RESULT_DATA = "projection_result_data"
+        private const val CHANNEL = "fris_screen_capture"
+        private const val NOTIFICATION_ID = 42
+    }
+}
