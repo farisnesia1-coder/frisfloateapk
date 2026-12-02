@@ -66,6 +66,7 @@ class ScreenCaptureService : Service() {
         }
         if (resultData == null || resultCode != android.app.Activity.RESULT_OK) {
             publishResult("Izin tangkap layar tidak tersedia.")
+            if (selectRegion) sendRegionCaptureFailed()
             stopSelf()
             return START_NOT_STICKY
         }
