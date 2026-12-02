@@ -153,7 +153,7 @@ class FloatingPanelService : Service() {
                 setStroke(dp(1), 0xFFFFFFFF.toInt())
             }
             elevation = dp(18).toFloat()
-            alpha = visibleAlpha()
+            alpha = 1f
         }
 
         var panelWindow: View? = null
