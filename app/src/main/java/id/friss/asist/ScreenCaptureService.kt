@@ -19,6 +19,8 @@ import android.os.HandlerThread
 import android.os.IBinder
 import android.util.DisplayMetrics
 import android.view.WindowManager
+import java.io.File
+import java.io.FileOutputStream
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import com.google.mlkit.vision.common.InputImage
@@ -35,6 +37,7 @@ class ScreenCaptureService : Service() {
     private var imageReader: ImageReader? = null
     private var worker: HandlerThread? = null
     private val mainHandler = Handler(android.os.Looper.getMainLooper())
+    private var selectRegion = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null) {
@@ -54,6 +57,7 @@ class ScreenCaptureService : Service() {
             startForeground(NOTIFICATION_ID, notification)
         }
 
+        selectRegion = intent.getBooleanExtra(EXTRA_SELECT_REGION, false)
         val resultCode = intent.getIntExtra(EXTRA_RESULT_CODE, 0)
         val resultData = if (Build.VERSION.SDK_INT >= 33) {
             intent.getParcelableExtra(EXTRA_RESULT_DATA, Intent::class.java)
@@ -127,7 +131,25 @@ class ScreenCaptureService : Service() {
                 stopSelf()
                 return@postDelayed
             }
-            runOcr(bitmap)
+            if (selectRegion) {
+                try {
+                    val imageFile = File(cacheDir, "fris_screen_selection.png")
+                    FileOutputStream(imageFile).use { output ->
+                        bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
+                    }
+                    bitmap.recycle()
+                    startActivity(Intent(this, RegionSelectActivity::class.java)
+                        .putExtra(RegionSelectActivity.EXTRA_IMAGE_PATH, imageFile.absolutePath)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                } catch (_: Exception) {
+                    bitmap.recycle()
+                    publishResult("Tidak dapat membuka pemilihan area layar.")
+                } finally {
+                    stopSelf()
+                }
+            } else {
+                runOcr(bitmap)
+            }
         }, 700L)
     }
 
@@ -172,6 +194,7 @@ class ScreenCaptureService : Service() {
     companion object {
         const val ACTION_OCR_RESULT = "id.friss.asist.OCR_RESULT"
         const val EXTRA_OCR_TEXT = "ocr_text"
+        const val EXTRA_SELECT_REGION = "projection_select_region"
         const val EXTRA_RESULT_CODE = "projection_result_code"
         const val EXTRA_RESULT_DATA = "projection_result_data"
         private const val CHANNEL = "fris_screen_capture"
