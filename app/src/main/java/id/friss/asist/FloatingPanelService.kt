@@ -340,7 +340,9 @@ class FloatingPanelService : Service() {
         panelScroll.scaleY = .96f
         windowManager.addView(panelScroll, params)
         panelScroll.animate().alpha(visibleAlpha()).scaleX(1f).scaleY(1f).setDuration(180).start()
-        query.requestFocus()
+        query.clearFocus()
+        panelScroll.isFocusableInTouchMode = true
+        panelScroll.requestFocus()
     }
 
     private fun readScreenText() {
@@ -383,6 +385,10 @@ class FloatingPanelService : Service() {
 
     private fun hidePanel() {
         panel?.let { view ->
+            try {
+                val keyboard = getSystemService(INPUT_METHOD_SERVICE) as InputMethodManager
+                keyboard.hideSoftInputFromWindow(view.windowToken, 0)
+            } catch (_: Exception) {}
             view.animate().alpha(0f).scaleX(.97f).scaleY(.97f).setDuration(120).withEndAction {
                 try { windowManager.removeView(view) } catch (_: Exception) {}
             }.start()
