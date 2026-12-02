@@ -7,6 +7,9 @@ import android.media.projection.MediaProjectionManager
 import android.os.Bundle
 import android.widget.TextView
 import androidx.core.content.ContextCompat
+import android.content.BroadcastReceiver
+import android.content.IntentFilter
+import android.widget.Toast
 
 /**
  * Requests Android's system consent for one screen-capture session.
@@ -14,6 +17,30 @@ import androidx.core.content.ContextCompat
  */
 class ScreenCaptureActivity : Activity() {
     private val requestCode = 912
+    private var waitingForRegionCapture = false
+    private var receiverRegistered = false
+
+    private val regionReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            when (intent?.action) {
+                ScreenCaptureService.ACTION_REGION_CAPTURE_READY -> {
+                    val path = intent.getStringExtra(ScreenCaptureService.EXTRA_CAPTURE_PATH)
+                    if (!path.isNullOrBlank()) {
+                        startActivity(Intent(this@ScreenCaptureActivity, RegionSelectActivity::class.java)
+                            .putExtra(RegionSelectActivity.EXTRA_IMAGE_PATH, path))
+                    } else {
+                        Toast.makeText(this@ScreenCaptureActivity, "Hasil tangkapan layar tidak tersedia.", Toast.LENGTH_SHORT).show()
+                    }
+                    finish()
+                }
+                ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED -> {
+                    Toast.makeText(this@ScreenCaptureActivity, "Gagal menyiapkan pemilihan area. Coba lagi.", Toast.LENGTH_LONG).show()
+                    finish()
+                }
+            }
+        }
+    }
+
     companion object { const val EXTRA_SELECT_REGION = "select_region" }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -32,13 +59,53 @@ class ScreenCaptureActivity : Activity() {
     @Deprecated("Platform callback required for MediaProjection consent result")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         super.onActivityResult(requestCode, resultCode, data)
-        if (requestCode == this.requestCode && resultCode == RESULT_OK && data != null) {
+        if (requestCode != this.requestCode) return
+        if (resultCode == RESULT_OK && data != null) {
+            val selectRegion = intent.getBooleanExtra(EXTRA_SELECT_REGION, false)
+            if (selectRegion) {
+                waitingForRegionCapture = true
+                ContextCompat.registerReceiver(
+                    this,
+                    regionReceiver,
+                    IntentFilter().apply {
+                        addAction(ScreenCaptureService.ACTION_REGION_CAPTURE_READY)
+                        addAction(ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED)
+                    },
+                    ContextCompat.RECEIVER_NOT_EXPORTED
+                )
+                receiverRegistered = true
+                infoMessage("Menyiapkan layar untuk dipilih…")
+            }
             val service = Intent(this, ScreenCaptureService::class.java)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_CODE, resultCode)
                 .putExtra(ScreenCaptureService.EXTRA_RESULT_DATA, data)
-                .putExtra(ScreenCaptureService.EXTRA_SELECT_REGION, intent.getBooleanExtra(EXTRA_SELECT_REGION, false))
-            ContextCompat.startForegroundService(this, service)
+                .putExtra(ScreenCaptureService.EXTRA_SELECT_REGION, selectRegion)
+            try {
+                ContextCompat.startForegroundService(this, service)
+            } catch (_: Exception) {
+                if (receiverRegistered) {
+                    try { unregisterReceiver(regionReceiver) } catch (_: Exception) {}
+                    receiverRegistered = false
+                }
+                Toast.makeText(this, "Tidak dapat memulai pemindaian layar.", Toast.LENGTH_LONG).show()
+                finish()
+                return
+            }
+            if (!selectRegion) finish()
+        } else {
+            finish()
         }
-        finish()
+    }
+
+    private fun infoMessage(message: String) {
+        (findViewById<android.view.View>(android.R.id.content) as? TextView)?.text = message
+    }
+
+    override fun onDestroy() {
+        if (receiverRegistered) {
+            try { unregisterReceiver(regionReceiver) } catch (_: Exception) {}
+            receiverRegistered = false
+        }
+        super.onDestroy()
     }
 }
