@@ -26,6 +26,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var opacityLabel: TextView
     private var selectedTab = 0
     private var pendingOverlayAfterNotification = false
+    private var pendingStartAfterOverlay = false
 
     private val ink = 0xFF142744.toInt()
     private val muted = 0xFF73829A.toInt()
@@ -42,6 +43,10 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (pendingStartAfterOverlay && Settings.canDrawOverlays(this)) {
+            pendingStartAfterOverlay = false
+            startFloatingService()
+        }
         if (::status.isInitialized) updateStatus()
     }
 
@@ -370,11 +375,17 @@ class MainActivity : AppCompatActivity() {
     private fun openOverlaySettingsIfNeeded() {
         if (!Settings.canDrawOverlays(this)) {
             if (::status.isInitialized) status.text = "Aktifkan 'Tampil di atas aplikasi lain' untuk FRIS ASIST."
+            pendingStartAfterOverlay = true
             startActivity(Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION, Uri.parse("package:$packageName")))
         } else {
-            ContextCompat.startForegroundService(this, Intent(this, FloatingPanelService::class.java))
-            if (::status.isInitialized) status.text = "Panel FRIS ASIST sedang aktif."
+            startFloatingService()
         }
+    }
+
+    private fun startFloatingService() {
+        if (!Settings.canDrawOverlays(this)) return
+        ContextCompat.startForegroundService(this, Intent(this, FloatingPanelService::class.java))
+        if (::status.isInitialized) status.text = "Panel FRIS ASIST sedang aktif."
     }
 
     private fun updateStatus() {
