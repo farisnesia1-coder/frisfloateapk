@@ -186,7 +186,7 @@ class ScreenCaptureService : Service() {
         }
     }
 
-    private fun runOcr    private fun runOcr(bitmap: Bitmap) {
+    private fun runOcr(bitmap: Bitmap) {
         val recognizer = TextRecognition.getClient(TextRecognizerOptions.DEFAULT_OPTIONS)
         recognizer.process(InputImage.fromBitmap(bitmap, 0))
             .addOnSuccessListener { result ->
