@@ -124,16 +124,12 @@ class MainActivity : AppCompatActivity() {
         }
         preview.addView(text("LIVE PREVIEW", 10f, blue, true).apply { gravity = Gravity.CENTER })
         val bubble = TextView(this).apply {
-            text = "F"
+            text = ""
             textSize = 27f
             gravity = Gravity.CENTER
             setTextColor(Color.WHITE)
             typeface = Typeface.create("sans-serif", Typeface.BOLD)
-            background = GradientDrawable().apply {
-                shape = GradientDrawable.OVAL
-                setColor(blue)
-                setStroke(dp(3), 0x99FFFFFF.toInt())
-            }
+            background = getDrawable(R.drawable.ic_fris_asist)
             elevation = dp(10).toFloat()
         }
         val bubbleWrap = LinearLayout(this).apply {
