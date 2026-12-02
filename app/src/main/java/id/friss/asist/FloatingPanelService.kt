@@ -205,7 +205,7 @@ class FloatingPanelService : Service() {
         val query = EditText(this).apply {
             hint = "Cari sesuatu di Google"
             textSize = 13f
-            singleLine = true
+            setSingleLine(true)
             imeOptions = EditorInfo.IME_ACTION_SEARCH
             setTextColor(0xFF142744.toInt())
             setHintTextColor(0xFF8997AB.toInt())
