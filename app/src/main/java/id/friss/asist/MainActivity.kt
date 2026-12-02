@@ -188,6 +188,12 @@ class MainActivity : AppCompatActivity() {
         access.addView(text("Izin perangkat", 18f, ink, true).apply { setPadding(0, dp(7), 0, dp(5)) })
         access.addView(text("Android mengelola izin notifikasi dan tampil di atas aplikasi melalui halaman sistem resmi.", 12f, muted))
         access.addView(secondaryButton("Atur izin perangkat") { requestNotificationThenOverlay() }, matchWrap().apply { topMargin = dp(14) })
+        access.addView(secondaryButton("Aktifkan Baca Layar") {
+            startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+        }, matchWrap().apply { topMargin = dp(9) })
+        access.addView(text("Baca Layar memakai Accessibility Android. FRIS ASIST hanya membaca teks saat tombol Baca layar ditekan; isi layar tidak disimpan atau dikirim.", 11f, muted).apply {
+            setPadding(dp(2), dp(9), dp(2), 0)
+        })
         content.addView(access, matchWrap().apply { bottomMargin = dp(15) })
 
         val about = glassCard().apply { setPadding(dp(17), dp(17), dp(17), dp(17)) }
