@@ -79,6 +79,7 @@ class ScreenCaptureService : Service() {
             captureOnce()
         } catch (_: Exception) {
             publishResult("Pemindaian layar gagal dimulai pada perangkat ini.")
+            if (selectRegion) sendRegionCaptureFailed()
             stopSelf()
         }
         return START_NOT_STICKY
@@ -105,6 +106,7 @@ class ScreenCaptureService : Service() {
             val image = imageReader?.acquireLatestImage()
             if (image == null) {
                 publishResult("Layar belum bisa ditangkap. Coba ulangi sekali lagi.")
+                if (selectRegion) sendRegionCaptureFailed()
                 stopSelf()
                 return@postDelayed
             }
@@ -128,6 +130,7 @@ class ScreenCaptureService : Service() {
             }
             if (bitmap == null) {
                 publishResult("Gagal memproses hasil tangkapan layar.")
+                if (selectRegion) sendRegionCaptureFailed()
                 stopSelf()
                 return@postDelayed
             }
@@ -138,12 +141,13 @@ class ScreenCaptureService : Service() {
                         bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
                     }
                     bitmap.recycle()
-                    startActivity(Intent(this, RegionSelectActivity::class.java)
-                        .putExtra(RegionSelectActivity.EXTRA_IMAGE_PATH, imageFile.absolutePath)
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+                    sendBroadcast(Intent(ACTION_REGION_CAPTURE_READY)
+                        .setPackage(packageName)
+                        .putExtra(EXTRA_CAPTURE_PATH, imageFile.absolutePath))
                 } catch (_: Exception) {
                     bitmap.recycle()
-                    publishResult("Tidak dapat membuka pemilihan area layar.")
+                    publishResult("Tidak dapat menyiapkan pemilihan area layar.")
+                    sendRegionCaptureFailed()
                 } finally {
                     stopSelf()
                 }
@@ -174,6 +178,10 @@ class ScreenCaptureService : Service() {
         sendBroadcast(Intent(ACTION_OCR_RESULT).setPackage(packageName).putExtra(EXTRA_OCR_TEXT, value))
     }
 
+    private fun sendRegionCaptureFailed() {
+        sendBroadcast(Intent(ACTION_REGION_CAPTURE_FAILED).setPackage(packageName))
+    }
+
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
             val channel = NotificationChannel(CHANNEL, "FRIS ASIST screen reading", NotificationManager.IMPORTANCE_LOW)
@@ -194,6 +202,9 @@ class ScreenCaptureService : Service() {
     companion object {
         const val ACTION_OCR_RESULT = "id.friss.asist.OCR_RESULT"
         const val EXTRA_OCR_TEXT = "ocr_text"
+        const val ACTION_REGION_CAPTURE_READY = "id.friss.asist.REGION_CAPTURE_READY"
+        const val ACTION_REGION_CAPTURE_FAILED = "id.friss.asist.REGION_CAPTURE_FAILED"
+        const val EXTRA_CAPTURE_PATH = "capture_path"
         const val EXTRA_SELECT_REGION = "projection_select_region"
         const val EXTRA_RESULT_CODE = "projection_result_code"
         const val EXTRA_RESULT_DATA = "projection_result_data"
