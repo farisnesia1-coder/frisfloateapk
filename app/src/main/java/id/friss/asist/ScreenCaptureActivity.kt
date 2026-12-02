@@ -53,6 +53,7 @@ class ScreenCaptureActivity : Activity() {
             sendCaptureFeedback(selectRegion, message)
         }
         finish()
+    }
 
     private fun sendCaptureFeedback(selectRegion: Boolean, message: String) {
         val action = if (selectRegion) {
@@ -63,6 +64,5 @@ class ScreenCaptureActivity : Activity() {
         sendBroadcast(Intent(action).setPackage(packageName).apply {
             if (!selectRegion) putExtra(ScreenCaptureService.EXTRA_OCR_TEXT, message)
         })
-    }
     }
 }
