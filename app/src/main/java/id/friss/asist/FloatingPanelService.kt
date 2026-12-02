@@ -39,6 +39,7 @@ class FloatingPanelService : Service() {
     private var panel: View? = null
     private var opacity = 100
     private var screenResultView: TextView? = null
+    private var lastScreenText: String = ""
     private lateinit var bubbleParams: WindowManager.LayoutParams
 
     private val opacityReceiver = object : BroadcastReceiver() {
@@ -199,6 +200,20 @@ class FloatingPanelService : Service() {
             addView(resultBox)
         }
         card.addView(resultScroll, LinearParams(-1, dp(128)).apply { topMargin = dp(8) })
+        card.addView(actionButton("Cari teks layar di Google", false) {
+            if (lastScreenText.isBlank()) {
+                Toast.makeText(this, "Baca layar dulu.", Toast.LENGTH_SHORT).show()
+            } else {
+                launchSearch("Jelaskan isi halaman ini: ${lastScreenText.take(2500)}")
+            }
+        }, LinearParams(-1, dp(42)).apply { topMargin = dp(7) })
+        card.addView(actionButton("Tanya Google AI", true) {
+            if (lastScreenText.isBlank()) {
+                Toast.makeText(this, "Baca layar dulu.", Toast.LENGTH_SHORT).show()
+            } else {
+                launchGoogleAi(lastScreenText)
+            }
+        }, LinearParams(-1, dp(42)).apply { topMargin = dp(7) })
 
         query.setOnEditorActionListener { _, actionId, _ ->
             if (actionId == EditorInfo.IME_ACTION_SEARCH) {
@@ -245,11 +260,19 @@ class FloatingPanelService : Service() {
             }
             return
         }
+        lastScreenText = result
         screenResultView?.text = if (result.isBlank()) {
             "Tidak ada teks yang bisa dibaca di layar ini. Beberapa aplikasi memang tidak mengekspos teksnya."
         } else {
             result
         }
+    }
+
+    private fun launchGoogleAi(screenText: String) {
+        val prompt = "Bantu jelaskan dan rangkum teks dari layar berikut. Jawab dalam bahasa Indonesia:\\n\\n" + screenText.take(3500)
+        val url = "https://www.google.com/search?udm=50&q=${Uri.encode(prompt)}"
+        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        hidePanel()
     }
 
     private fun launchSearch(rawQuery: String) {
