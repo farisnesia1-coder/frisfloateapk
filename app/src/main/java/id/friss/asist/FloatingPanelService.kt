@@ -17,6 +17,7 @@ import android.view.MotionEvent
 import android.view.WindowManager
 import android.widget.TextView
 import androidx.core.app.NotificationCompat
+import androidx.core.content.ContextCompat
 import kotlin.math.max
 
 class FloatingPanelService : Service() {
@@ -36,7 +37,9 @@ class FloatingPanelService : Service() {
         createChannel()
         startForeground(41, notification())
         opacity = getSharedPreferences("settings", MODE_PRIVATE).getInt("opacity", 100)
-        registerReceiver(opacityReceiver, IntentFilter(ACTION_OPACITY), RECEIVER_NOT_EXPORTED)
+        ContextCompat.registerReceiver(
+            this, opacityReceiver, IntentFilter(ACTION_OPACITY), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
         showBubble()
     }
 
@@ -59,28 +62,30 @@ class FloatingPanelService : Service() {
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
         else @Suppress("DEPRECATION") WindowManager.LayoutParams.TYPE_PHONE
         val params = WindowManager.LayoutParams(
-            58, 58, type,
-            WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE,
-            PixelFormat.TRANSLUCENT
+            58, 58, type, WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE, PixelFormat.TRANSLUCENT
         ).apply { gravity = Gravity.TOP or Gravity.END; x = 24; y = 220 }
-        var downX = 0f; var downY = 0f; var startX = 0; var startY = 0
+        var downX = 0f
+        var downY = 0f
+        var startX = 0
+        var startY = 0
         view.setOnTouchListener { _, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     downX = event.rawX; downY = event.rawY
-                    startX = params.x; startY = params.y; true
+                    startX = params.x; startY = params.y
+                    true
                 }
                 MotionEvent.ACTION_MOVE -> {
                     params.x = startX - (event.rawX - downX).toInt()
                     params.y = startY + (event.rawY - downY).toInt()
-                    windowManager.updateViewLayout(view, params); true
+                    windowManager.updateViewLayout(view, params)
+                    true
                 }
                 MotionEvent.ACTION_UP -> {
                     if (kotlin.math.abs(event.rawX - downX) < 8 &&
                         kotlin.math.abs(event.rawY - downY) < 8) {
-                        val launch = Intent(this, MainActivity::class.java)
-                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        startActivity(launch)
+                        startActivity(Intent(this, MainActivity::class.java)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                     }
                     true
                 }
@@ -93,8 +98,9 @@ class FloatingPanelService : Service() {
 
     private fun createChannel() {
         if (Build.VERSION.SDK_INT >= 26) {
-            val channel = NotificationChannel("fris_panel", "FRIS ASIST panel",
-                NotificationManager.IMPORTANCE_LOW)
+            val channel = NotificationChannel(
+                "fris_panel", "FRIS ASIST panel", NotificationManager.IMPORTANCE_LOW
+            )
             getSystemService(NotificationManager::class.java).createNotificationChannel(channel)
         }
     }
@@ -104,7 +110,8 @@ class FloatingPanelService : Service() {
             .setContentTitle("FRIS ASIST aktif")
             .setContentText("Panel mengambang berjalan. Ketuk untuk membuka pengaturan.")
             .setSmallIcon(android.R.drawable.ic_menu_view)
-            .setOngoing(true).build()
+            .setOngoing(true)
+            .build()
 
     override fun onDestroy() {
         try { unregisterReceiver(opacityReceiver) } catch (_: Exception) {}
