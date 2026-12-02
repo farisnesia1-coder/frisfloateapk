@@ -147,9 +147,9 @@ class ScreenCaptureService : Service() {
                     }
                     bitmap.recycle()
                     regionCaptureFinished = true
-                    sendBroadcast(Intent(ACTION_REGION_CAPTURE_READY)
-                        .setPackage(packageName)
-                        .putExtra(EXTRA_CAPTURE_PATH, imageFile.absolutePath))
+                    startActivity(Intent(this, RegionSelectActivity::class.java)
+                        .putExtra(RegionSelectActivity.EXTRA_IMAGE_PATH, imageFile.absolutePath)
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
                 } catch (_: Exception) {
                     bitmap.recycle()
                     publishResult("Tidak dapat menyiapkan pemilihan area layar.")
