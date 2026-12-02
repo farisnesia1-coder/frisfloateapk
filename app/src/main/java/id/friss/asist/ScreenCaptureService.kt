@@ -38,6 +38,7 @@ class ScreenCaptureService : Service() {
     private var worker: HandlerThread? = null
     private val mainHandler = Handler(android.os.Looper.getMainLooper())
     private var selectRegion = false
+    private var regionCaptureFinished = false
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent == null) {
@@ -75,7 +76,10 @@ class ScreenCaptureService : Service() {
             val manager = getSystemService(Context.MEDIA_PROJECTION_SERVICE) as MediaProjectionManager
             projection = manager.getMediaProjection(resultCode, resultData)
             projection?.registerCallback(object : MediaProjection.Callback() {
-                override fun onStop() { stopSelf() }
+                override fun onStop() {
+                    if (selectRegion && !regionCaptureFinished) sendRegionCaptureFailed()
+                    stopSelf()
+                }
             }, mainHandler)
             captureOnce()
         } catch (_: Exception) {
@@ -142,6 +146,7 @@ class ScreenCaptureService : Service() {
                         bitmap.compress(Bitmap.CompressFormat.PNG, 100, output)
                     }
                     bitmap.recycle()
+                    regionCaptureFinished = true
                     sendBroadcast(Intent(ACTION_REGION_CAPTURE_READY)
                         .setPackage(packageName)
                         .putExtra(EXTRA_CAPTURE_PATH, imageFile.absolutePath))
@@ -180,6 +185,8 @@ class ScreenCaptureService : Service() {
     }
 
     private fun sendRegionCaptureFailed() {
+        if (regionCaptureFinished) return
+        regionCaptureFinished = true
         sendBroadcast(Intent(ACTION_REGION_CAPTURE_FAILED).setPackage(packageName))
     }
 
