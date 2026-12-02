@@ -23,6 +23,11 @@
         </activity>
 
         <activity
+            android:name=".RegionSelectActivity"
+            android:exported="false"
+            android:theme="@style/Theme.FrisAsist" />
+
+        <activity
             android:name=".ScreenCaptureActivity"
             android:exported="false"
             android:theme="@style/Theme.FrisAsist" />
