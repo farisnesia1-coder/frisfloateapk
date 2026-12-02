@@ -27,18 +27,18 @@ FRIS ASIST is an ad-free, native Kotlin floating-tools app for Android. The app 
 4. OCR accuracy depends on text size, contrast, language, and screen content. Password and editable text fields are excluded from Accessibility reading.
 
 ## Still being developed
-- Further refinement of region selection/cropping and visual guidance.
+- Real-device verification of region selection/cropping and visual guidance.
 - A more robust Google AI Mode handoff and device/region fallback behavior.
 - Final motion polish and broad Android-device compatibility checks.
-- Launcher icon variants and broad Android-device compatibility checks.
+- Launcher icon polish and broad Android-device compatibility checks.
 - Complete build, install, and runtime testing across Android versions.
 
 ## Build
-Open this repository in Android Studio with JDK 17 and Android SDK 35 installed, then sync Gradle and run the app configuration. The GitHub Actions workflow also attempts the app debug build on pushes and pull requests.
+Open this repository in Android Studio with JDK 17 and Android SDK 35 installed, then sync Gradle and run the app configuration. The GitHub Actions workflow runs Android lint, unit-test tasks, and the debug APK build on pushes and pull requests.
 
 This repository is still in development. Do not treat the current source as a release-ready APK until CI and real-device tests pass.
 
 
 ### Build verification
 
-The Android CI workflow compiles the debug variant. Screen capture, OCR, and floating overlay behavior still require on-device testing before release.
+The Android CI workflow checks lint, unit-test tasks, and debug compilation. Screen capture, OCR, and floating overlay behavior still require on-device testing before release. Region selection is launched from the still-visible consent Activity after the one-shot capture is ready, avoiding a background Activity launch.
