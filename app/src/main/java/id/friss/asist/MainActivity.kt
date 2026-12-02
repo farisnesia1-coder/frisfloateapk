@@ -43,11 +43,11 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (::status.isInitialized) updateStatus()
         if (pendingStartAfterOverlay && Settings.canDrawOverlays(this)) {
             pendingStartAfterOverlay = false
             startFloatingService()
         }
-        if (::status.isInitialized) updateStatus()
     }
 
     private fun buildShell() {
