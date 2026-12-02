@@ -17,7 +17,7 @@ FRIS ASIST is an ad-free, native Kotlin floating-tools app for Android. The app 
 - One-shot OCR fallback using Android MediaProjection consent and Google ML Kit Text Recognition.
 - Lens-like area selection on a temporary, user-approved screen capture; only the selected crop is sent to on-device OCR.
 - OCR processing is local to the device; the capture service stops after one capture and does not upload or persist the image.
-- Floating panel can be dragged by its header and its width can be adjusted using the bottom handle.
+- Floating panel is scrollable, draggable by its header, and resizable in width and height using the bottom handle.
 - Android CI workflow added for debug compilation.
 
 ## Screen reading behavior and limits
@@ -29,7 +29,7 @@ FRIS ASIST is an ad-free, native Kotlin floating-tools app for Android. The app 
 ## Still being developed
 - Further refinement of region selection/cropping and visual guidance.
 - A more robust Google AI Mode handoff and device/region fallback behavior.
-- Full panel height resizing and final motion polish.
+- Final motion polish and broad Android-device compatibility checks.
 - Launcher icon variants and broad Android-device compatibility checks.
 - Complete build, install, and runtime testing across Android versions.
 
