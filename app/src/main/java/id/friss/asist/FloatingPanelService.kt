@@ -205,9 +205,12 @@ class FloatingPanelService : Service() {
             launchSearch(query.text?.toString().orEmpty())
         }
         card.addView(search, LinearParams(-1, dp(46)).apply { topMargin = dp(9) })
-        card.addView(actionButton("Baca layar tanpa screenshot", false) {
+        card.addView(actionButton("Baca layar (Accessibility)", false) {
             readScreenText()
         }, LinearParams(-1, dp(44)).apply { topMargin = dp(8) })
+        card.addView(actionButton("Scan OCR layar", false) {
+            scanScreenOcr()
+        }, LinearParams(-1, dp(44)).apply { topMargin = dp(7) })
         val resultBox = TextView(this).apply {
             text = "Hasil pembacaan Accessibility akan muncul di sini. Tekan Baca layar untuk membaca konten aplikasi yang sedang terbuka."
             textSize = 11f
@@ -337,6 +340,34 @@ class FloatingPanelService : Service() {
             "Tidak ada teks yang bisa dibaca di layar ini. Beberapa aplikasi memang tidak mengekspos teksnya."
         } else {
             result
+        }
+    }
+
+    private fun scanScreenOcr() {
+        val started = ScreenAssistAccessibilityService.scanCurrentScreen { recognized, error ->
+            val ocrText = recognized?.trim().orEmpty()
+            val accessibilityText = lastScreenText.trim()
+            val combined = listOf(accessibilityText, ocrText)
+                .filter { it.isNotBlank() }
+                .distinct()
+                .joinToString("\n")
+                .take(12000)
+            if (combined.isNotBlank()) {
+                lastScreenText = combined
+                screenResultView?.text = combined
+                Toast.makeText(this, "OCR selesai. Teks digabung dengan Accessibility.", Toast.LENGTH_SHORT).show()
+            } else {
+                screenResultView?.text = error ?: "OCR tidak menemukan teks pada layar."
+                Toast.makeText(this, error ?: "Tidak ada teks yang dikenali.", Toast.LENGTH_LONG).show()
+            }
+        }
+        if (!started) {
+            Toast.makeText(this, "Aktifkan Accessibility FRIS ASIST terlebih dahulu.", Toast.LENGTH_LONG).show()
+            try {
+                startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (_: Exception) { }
+        } else {
+            screenResultView?.text = "Memindai teks visual layar secara lokal…"
         }
     }
 
