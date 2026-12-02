@@ -54,6 +54,13 @@ class FloatingPanelService : Service() {
         }
     }
 
+    private val regionFailureReceiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context?, intent: Intent?) {
+            if (panel == null) showPanel()
+            screenResultView?.text = "Pemindaian area tidak berhasil. Coba ulangi dan pastikan izin tangkap layar diberikan."
+        }
+    }
+
     private val opacityReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             opacity = (intent?.getIntExtra("opacity", 100) ?: 100).coerceIn(0, 100)
@@ -72,6 +79,9 @@ class FloatingPanelService : Service() {
         )
         ContextCompat.registerReceiver(
             this, ocrReceiver, IntentFilter(ScreenCaptureService.ACTION_OCR_RESULT), ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+        ContextCompat.registerReceiver(
+            this, regionFailureReceiver, IntentFilter(ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED), ContextCompat.RECEIVER_NOT_EXPORTED
         )
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         showBubble()
@@ -450,6 +460,7 @@ class FloatingPanelService : Service() {
     override fun onDestroy() {
         try { unregisterReceiver(opacityReceiver) } catch (_: Exception) {}
         try { unregisterReceiver(ocrReceiver) } catch (_: Exception) {}
+        try { unregisterReceiver(regionFailureReceiver) } catch (_: Exception) {}
         panel?.let { try { windowManager.removeView(it) } catch (_: Exception) {} }
         panel = null
         panelParams = null
