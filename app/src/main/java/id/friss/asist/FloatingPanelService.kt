@@ -57,7 +57,14 @@ class FloatingPanelService : Service() {
     private val regionFailureReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (panel == null) showPanel()
-            screenResultView?.text = "Pemindaian area tidak berhasil. Coba ulangi dan pastikan izin tangkap layar diberikan."
+            val cancelled = intent?.action == ScreenCaptureService.ACTION_REGION_CAPTURE_CANCELLED
+            val message = if (cancelled) {
+                "Pemilihan area dibatalkan."
+            } else {
+                "Pemindaian area tidak berhasil. Coba ulangi dan pastikan izin tangkap layar diberikan."
+            }
+            screenResultView?.text = message
+            Toast.makeText(this@FloatingPanelService, message, Toast.LENGTH_SHORT).show()
         }
     }
 
@@ -81,7 +88,10 @@ class FloatingPanelService : Service() {
             this, ocrReceiver, IntentFilter(ScreenCaptureService.ACTION_OCR_RESULT), ContextCompat.RECEIVER_NOT_EXPORTED
         )
         ContextCompat.registerReceiver(
-            this, regionFailureReceiver, IntentFilter(ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED), ContextCompat.RECEIVER_NOT_EXPORTED
+            this, regionFailureReceiver, IntentFilter().apply {
+                addAction(ScreenCaptureService.ACTION_REGION_CAPTURE_FAILED)
+                addAction(ScreenCaptureService.ACTION_REGION_CAPTURE_CANCELLED)
+            }, ContextCompat.RECEIVER_NOT_EXPORTED
         )
         windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
         showBubble()
