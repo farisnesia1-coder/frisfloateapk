@@ -2,6 +2,7 @@ package id.friss.asist
 
 import android.accessibilityservice.AccessibilityService
 import android.view.accessibility.AccessibilityNodeInfo
+import android.view.accessibility.AccessibilityWindowInfo
 import android.view.accessibility.AccessibilityEvent
 
 /**
@@ -27,7 +28,23 @@ class ScreenAssistAccessibilityService : AccessibilityService() {
     }
 
     fun readVisibleScreen(): String {
-        val root = rootInActiveWindow ?: return ""
+        // Prefer the underlying app window, not FRIS ASIST's own floating panel.
+        var root: AccessibilityNodeInfo? = null
+        for (window in windows) {
+            val candidate = window.root
+            if (candidate != null && candidate.packageName?.toString() != packageName &&
+                window.type == AccessibilityWindowInfo.TYPE_APPLICATION) {
+                root = candidate
+                break
+            }
+            candidate?.recycle()
+        }
+        if (root == null) {
+            val activeRoot = rootInActiveWindow
+            if (activeRoot?.packageName?.toString() != packageName) root = activeRoot
+            else activeRoot?.recycle()
+        }
+        val screenRoot = root ?: return ""
         val collected = LinkedHashSet<String>()
         var visited = 0
 
@@ -49,9 +66,9 @@ class ScreenAssistAccessibilityService : AccessibilityService() {
         }
 
         try {
-            walk(root, 0)
+            walk(screenRoot, 0)
         } finally {
-            root.recycle()
+            screenRoot.recycle()
         }
 
         return collected.joinToString("\n").take(MAX_CHARS)
