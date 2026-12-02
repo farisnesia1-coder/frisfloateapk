@@ -85,22 +85,36 @@ class ScreenAssistAccessibilityService : AccessibilityService() {
                 callback(null, "OCR tanpa izin tambahan memerlukan Android 11+. Accessibility tetap tersedia.")
                 return true
             }
-            service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor,
-                object : TakeScreenshotCallback {
-                    override fun onSuccess(screenshot: ScreenshotResult) {
-                        val buffer = screenshot.hardwareBuffer
-                        val wrapped = try { Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace) } catch (_: Exception) { null }
-                        val bitmap = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
-                        wrapped?.recycle()
-                        buffer.close()
-                        if (bitmap == null) callback(null, "Screenshot tidak bisa diproses. Coba lagi.")
-                        else service.runOcr(bitmap, callback)
-                    }
-                    override fun onFailure(errorCode: Int) {
-                        callback(null, "Android tidak mengizinkan pembacaan visual layar (kode " + errorCode + ").")
-                    }
-                })
-            return true
+            try {
+                service.takeScreenshot(Display.DEFAULT_DISPLAY, service.mainExecutor,
+                    object : TakeScreenshotCallback {
+                        override fun onSuccess(screenshot: ScreenshotResult) {
+                            var bitmap: Bitmap? = null
+                            try {
+                                val buffer = screenshot.hardwareBuffer
+                                try {
+                                    val wrapped = Bitmap.wrapHardwareBuffer(buffer, screenshot.colorSpace)
+                                    bitmap = wrapped?.copy(Bitmap.Config.ARGB_8888, false)
+                                    wrapped?.recycle()
+                                } finally {
+                                    buffer.close()
+                                }
+                                if (bitmap == null) callback(null, "Screenshot tidak bisa diproses. Coba lagi.")
+                                else service.runOcr(bitmap!!, callback)
+                            } catch (error: Throwable) {
+                                bitmap?.recycle()
+                                callback(null, "Gagal memproses screenshot: " + (error.localizedMessage ?: "kesalahan sistem"))
+                            }
+                        }
+                        override fun onFailure(errorCode: Int) {
+                            callback(null, "Android tidak mengizinkan pembacaan visual layar (kode " + errorCode + ").")
+                        }
+                    })
+                return true
+            } catch (error: Throwable) {
+                callback(null, "Gagal mengambil screenshot: " + (error.localizedMessage ?: "kesalahan sistem"))
+                return false
+            }
         }
     }
 }
