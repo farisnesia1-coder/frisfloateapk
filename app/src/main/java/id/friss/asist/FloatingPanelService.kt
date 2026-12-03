@@ -68,7 +68,7 @@ class FloatingPanelService : Service() {
             showBubble()
         } catch (error: Throwable) {
             android.util.Log.e("FRIS_ASIST", "Floating service startup failed", error)
-            try { stopForeground(STOP_FOREGROUND_REMOVE) } catch (_: Throwable) {}
+            try { stopForeground(true) } catch (_: Throwable) {}
             stopSelf()
         }
     }
